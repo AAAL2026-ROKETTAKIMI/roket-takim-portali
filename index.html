@@ -1,338 +1,247 @@
-
 <!DOCTYPE html>
 <html lang="tr">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#101a35">
+  <meta name="description" content="Roket Takımı çalışma ve paylaşım portalı">
   <title>Roket Takımı | Takım Portalı</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-
-<!-- GİRİŞ EKRANI -->
-<div id="authScreen" class="auth-screen">
-  <div class="auth-box">
-    <div class="brand">
-      <span class="brand-icon">🚀</span>
-      <span>ROKET<span class="blue">.</span></span>
-    </div>
-    <p class="muted">TAKIM ÇALIŞMA PLATFORMU</p>
-
-    <div class="auth-tabs">
-      <button class="tab active" id="loginTab">Giriş Yap</button>
-      <button class="tab" id="registerTab">Kayıt Ol</button>
-    </div>
-
-    <form id="loginForm">
-      <label>Kullanıcı adı</label>
-      <input id="loginUsername" required placeholder="Kullanıcı adın">
-
-      <label>Şifre</label>
-      <input id="loginPassword" type="password" required placeholder="Şifren">
-
-      <button class="main-btn">Giriş Yap</button>
-    </form>
-
-    <form id="registerForm" hidden>
-      <label>Ad Soyad</label>
-      <input id="registerName" required maxlength="60" placeholder="Adın ve soyadın">
-
-      <label>Kullanıcı adı</label>
-      <input id="registerUsername" required minlength="3" maxlength="20" placeholder="Kullanıcı adı">
-
-      <label>Şifre</label>
-      <input id="registerPassword" type="password" required minlength="6" placeholder="En az 6 karakter">
-
-      <button class="main-btn">Hesap Oluştur</button>
-    </form>
-
-    <p id="authMessage" class="message"></p>
-    <p class="auth-note">Roket takımımızın dijital çalışma alanı.</p>
-  </div>
-</div>
-
-<!-- ANA UYGULAMA -->
-<div id="appScreen" hidden>
-  <aside class="sidebar">
-    <div class="brand">
-      <span class="brand-icon">🚀</span>
-      <span>ROKET<span class="blue">.</span></span>
-    </div>
-
-    <p class="side-label">MENÜ</p>
-    <button class="side-link active" data-page="home">⌂ &nbsp; Genel Bakış</button>
-    <button class="side-link" data-page="journal">▤ &nbsp; Çalışma Günlüğü</button>
-    <button class="side-link" data-page="posts">▣ &nbsp; Paylaşımlar</button>
-
-
-
-    <button class="side-link" data-page="calendar">
-  ▦ &nbsp; Takım Takvimi
-</button>
-
-<button class="side-link" data-page="admin" id="adminMenu" hidden>
-  ⚙ &nbsp; Yönetici Paneli
-</button>
-
-f
-    <div class="sidebar-bottom">
-      <div class="user-mini">
-        <div class="avatar" id="sideAvatar">R</div>
-        <div>
-          <strong id="sideName">Üye</strong>
-          <small>Takım Üyesi</small>
+  <div id="authScreen" class="auth-screen">
+    <section class="auth-showcase">
+      <a class="brand brand-light" href="#" aria-label="Roket Takımı ana sayfa">
+        <span class="brand-icon">🚀</span>
+        <span>ROKET<span class="brand-dot">.</span></span>
+      </a>
+      <div class="showcase-copy">
+        <span class="eyebrow"><span class="eyebrow-dot"></span> TAKIMININ DİJİTAL ÜSSÜ</span>
+        <h1>Fikirler burada<br><span>yörüngeye girer.</span></h1>
+        <p>Çalışmalarını kaydet, takım arkadaşlarınla paylaş ve her adımda birlikte ilerle.</p>
+        <div class="showcase-points">
+          <span><i>01</i> Çalışmalarını tek yerde topla</span>
+          <span><i>02</i> Takımının gelişimini takip et</span>
         </div>
       </div>
-      <button id="logoutBtn" class="logout-btn">↪ Çıkış Yap</button>
-    </div>
-  </aside>
-
-  <main class="main-content">
-    <header class="topbar">
-      <div>
-
-        
-<!-- TAKVİM -->
-<section id="calendarPage" class="page" hidden>
-  <div class="section-heading">
-    <div>
-      <h2>Takım Takvimi</h2>
-      <p>Takım üyelerinin katılım günlerini incele.</p>
-    </div>
-  </div>
-
-  <div class="calendar-card">
-    <div class="calendar-header">
-      <button id="prevMonth">‹</button>
-      <h3 id="monthTitle"></h3>
-      <button id="nextMonth">›</button>
-    </div>
-    <div class="calendar-grid" id="calendarGrid"></div>
-  </div>
-
-  <div class="attendance-card">
-    <h3 id="selectedDateTitle">Bir gün seç</h3>
-    <div id="attendanceList">
-      Takvimden bir gün seçerek katılımcıları görebilirsin.
-    </div>
-  </div>
-</section>
-
-<!-- YÖNETİCİ PANELİ -->
-<section id="adminPage" class="page" hidden>
-  <div class="section-heading">
-    <div>
-      <h2>Yönetici Paneli</h2>
-      <p>Takım üyelerini ve çalışmaları yönet.</p>
-    </div>
-    <span class="admin-badge">YÖNETİCİ</span>
-  </div>
-
-  <div class="stats">
-    <div class="stat-card">
-      <span>Üye sayısı</span>
-      <strong id="adminMembers">0</strong>
-    </div>
-    <div class="stat-card">
-      <span>Katılım kaydı</span>
-      <strong id="adminAttendance">0</strong>
-    </div>
-    <div class="stat-card">
-      <span>Çalışma paylaşımı</span>
-      <strong id="adminPosts">0</strong>
-    </div>
-  </div>
-
-  <div class="admin-card">
-    <h3>Takım Üyeleri</h3>
-    <div id="memberList"></div>
-  </div>
-
-  <div class="admin-card">
-    <h3>Son Katılımlar</h3>
-    <div id="adminAttendanceList"></div>
-  </div>
-</section>
-
-        <span class="muted">ROKET TAKIMI / PORTAL</span>
-        <h2 id="pageTitle">Genel Bakış</h2>
+      <div class="orbit-art" aria-hidden="true">
+        <div class="orbit orbit-one"></div>
+        <div class="orbit orbit-two"></div>
+        <div class="orbit-planet">🚀</div>
+        <span class="orbit-star star-one">✦</span>
+        <span class="orbit-star star-two">✦</span>
+        <span class="orbit-star star-three">·</span>
       </div>
-      <div class="top-user">
-        <span id="welcomeName">Merhaba!</span>
-        <div class="avatar" id="topAvatar">R</div>
-      </div>
-    </header>
-
-    <!-- GENEL BAKIŞ -->
-    <section id="homePage" class="page">
-      <div class="welcome-card">
-        <div>
-          <span class="welcome-tag">TAKIM PORTALI</span>
-          <h1>Birlikte üretiyor,<br>birlikte yükseliyoruz.</h1>
-          <p>Bugünkü çalışmalarını kaydet, takımın gelişimini takip et.</p>
-          <button class="main-btn small-btn" data-go="journal">Çalışma Ekle +</button>
-        </div>
-        <div class="welcome-illustration">🚀</div>
-      </div>
-
-      <div class="stats">
-        <div class="stat-card">
-          <span>Toplam çalışma</span>
-          <strong id="totalPosts">0</strong>
-          <small>Paylaşılan kayıt</small>
-        </div>
-        <div class="stat-card">
-          <span>Çalışılan gün</span>
-          <strong id="totalDays">0</strong>
-          <small>Farklı tarih</small>
-        </div>
-        <div class="stat-card">
-          <span>Takım üyeleri</span>
-          <strong id="totalMembers">0</strong>
-          <small>Kayıtlı hesap</small>
-        </div>
-      </div>
-
-      <div class="section-heading">
-        <div>
-          <h2>Son çalışmalar</h2>
-          <p>Takım üyelerinin son paylaşımları</p>
-        </div>
-        <button class="text-btn" data-go="posts">Tümünü gör →</button>
-      </div>
-      <div id="homePosts" class="posts-grid"></div>
+      <div class="showcase-footer"><span>ROKET TAKIMI</span><span>•</span><span>HEDEFİMİZ GÖKYÜZÜ</span></div>
     </section>
 
-    <!-- ÇALIŞMA GÜNLÜĞÜ -->
-    <section id="journalPage" class="page" hidden>
-      <div class="section-heading">
-        <div>
-
-          
-  <p>Okulda yaptığın çalışmaları buraya kaydet.</p>
-
-          <header class="topbar"></header>
-          
-<header class="topbar">
-  <div>
-    <span class="muted">ROKET TAKIMI / PORTAL</span>
-    <h2 id="pageTitle">Genel Bakış</h2>
-  </div>
-  <div class="top-user">
-    <span id="welcomeName">Merhaba!</span>
-    <div class="avatar" id="topAvatar">R</div>
-  </div>
-</header>
-
-<!-- TAKVİM -->
-<section id="calendarPage" class="page" hidden>
-  <div class="section-heading">
-    <div>
-      <h2>Takım Takvimi</h2>
-      <p>Takım üyelerinin katılım günlerini incele.</p>
-    </div>
-  </div>
-
-  <div class="calendar-card">
-    <div class="calendar-header">
-      <button id="prevMonth">‹</button>
-      <h3 id="monthTitle"></h3>
-      <button id="nextMonth">›</button>
-    </div>
-    <div class="calendar-grid" id="calendarGrid"></div>
-  </div>
-
-  <div class="attendance-card">
-    <h3 id="selectedDateTitle">Bir gün seç</h3>
-    <div id="attendanceList">
-      Takvimden bir gün seçerek katılımcıları görebilirsin.
-    </div>
-  </div>
-</section>
-
-<!-- YÖNETİCİ PANELİ -->
-<section id="adminPage" class="page" hidden>
-  <div class="section-heading">
-    <div>
-      <h2>Yönetici Paneli</h2>
-      <p>Takım üyelerini ve çalışmaları yönet.</p>
-    </div>
-    <span class="admin-badge">YÖNETİCİ</span>
-  </div>
-
-  <div class="stats">
-    <div class="stat-card">
-      <span>Üye sayısı</span>
-      <strong id="adminMembers">0</strong>
-    </div>
-    <div class="stat-card">
-      <span>Katılım kaydı</span>
-      <strong id="adminAttendance">0</strong>
-    </div>
-    <div class="stat-card">
-      <span>Çalışma paylaşımı</span>
-      <strong id="adminPosts">0</strong>
-    </div>
-  </div>
-
-  <div class="admin-card">
-    <h3>Takım Üyeleri</h3>
-    <div id="memberList"></div>
-  </div>
-
-  <div class="admin-card">
-    <h3>Son Katılımlar</h3>
-    <div id="adminAttendanceList"></div>
-  </div>
-</section>
-
-
-
-
-      <form id="postForm" class="form-card">
-        <div class="field">
-          <label>Çalışma tarihi</label>
-          <input type="date" id="workDate" required>
+    <main class="auth-main">
+      <div class="auth-box">
+        <div class="auth-mobile-brand brand">
+          <span class="brand-icon">🚀</span>
+          <span>ROKET<span class="brand-dot">.</span></span>
         </div>
-        <div class="field">
-          <label>Çalışma başlığı</label>
-          <input id="workTitle" maxlength="100" required placeholder="Örn: Roket gövdesi tasarımı">
+        <div class="auth-heading">
+          <span class="eyebrow">PORTALINA HOŞ GELDİN</span>
+          <h2>Bir sonraki adımına<br>buradan başla.</h2>
+          <p>Takım alanına erişmek için hesabına giriş yap.</p>
         </div>
-        <div class="field">
-          <label>Bugün neler yaptın?</label>
-          <textarea id="workDescription" maxlength="1500" required placeholder="Yaptığın çalışmaları, öğrendiklerini ve ilerlemeleri anlat..."></textarea>
-        </div>
-        <div class="field">
-          <label>Çalışma fotoğrafı (isteğe bağlı)</label>
-          <input type="file" id="workImage" accept="image/*">
-          <small class="muted">Bir fotoğraf, en fazla 1 MB.</small>
-          <img id="imagePreview" class="preview" hidden alt="Fotoğraf önizlemesi">
-        </div>
-        <button class="main-btn">Çalışmayı Yayınla ↗</button>
-        <p id="postMessage" class="message"></p>
-      </form>
-    </section>
 
-    <!-- PAYLAŞIMLAR -->
-    <section id="postsPage" class="page" hidden>
-      <div class="section-heading">
-        <div>
-          <h2>Takım Paylaşımları</h2>
-          <p>Herkesin çalışmalarını buradan takip edebilirsin.</p>
+        <div class="auth-tabs" role="tablist" aria-label="Hesap işlemleri">
+          <button class="tab active" id="loginTab" type="button" role="tab" aria-selected="true">Giriş yap</button>
+          <button class="tab" id="registerTab" type="button" role="tab" aria-selected="false">Hesap oluştur</button>
         </div>
+
+        <form id="loginForm">
+          <div class="field">
+            <label for="loginUsername">Kullanıcı adı</label>
+            <input id="loginUsername" autocomplete="username" required placeholder="Kullanıcı adın">
+          </div>
+          <div class="field">
+            <label for="loginPassword">Şifre</label>
+            <div class="password-wrap">
+              <input id="loginPassword" type="password" autocomplete="current-password" required placeholder="Şifren">
+              <button class="password-toggle" type="button" data-password-toggle="loginPassword" aria-label="Şifreyi göster">Göster</button>
+            </div>
+          </div>
+          <button class="main-btn auth-submit" type="submit">Giriş yap <span aria-hidden="true">→</span></button>
+        </form>
+
+        <form id="registerForm" hidden>
+          <div class="field">
+            <label for="registerName">Ad soyad</label>
+            <input id="registerName" autocomplete="name" required maxlength="60" placeholder="Adın ve soyadın">
+          </div>
+          <div class="field">
+            <label for="registerUsername">Kullanıcı adı</label>
+            <input id="registerUsername" autocomplete="username" required minlength="3" maxlength="20" placeholder="Örn. roket_uyesi">
+            <small>3–20 karakter; küçük harf, rakam ve alt çizgi kullan.</small>
+          </div>
+          <div class="field">
+            <label for="registerPassword">Şifre</label>
+            <div class="password-wrap">
+              <input id="registerPassword" type="password" autocomplete="new-password" required minlength="8" placeholder="En az 8 karakter">
+              <button class="password-toggle" type="button" data-password-toggle="registerPassword" aria-label="Şifreyi göster">Göster</button>
+            </div>
+          </div>
+          <div class="field">
+            <label for="registerPasswordConfirm">Şifreyi tekrar yaz</label>
+            <div class="password-wrap">
+              <input id="registerPasswordConfirm" type="password" autocomplete="new-password" required minlength="8" placeholder="Şifreni doğrula">
+              <button class="password-toggle" type="button" data-password-toggle="registerPasswordConfirm" aria-label="Şifreyi göster">Göster</button>
+            </div>
+          </div>
+          <button class="main-btn auth-submit" type="submit">Hesap oluştur <span aria-hidden="true">→</span></button>
+        </form>
+
+        <p id="authMessage" class="message" role="status" aria-live="polite"></p>
+        <p class="auth-note"><span class="lock-icon">◇</span> Hesabın bu cihazdaki tarayıcıda saklanır.</p>
       </div>
-      <div class="filters">
-        <input id="searchInput" placeholder="Başlık veya üye ara...">
-        <input type="date" id="filterDate" aria-label="Tarihe göre filtrele">
+    </main>
+  </div>
+
+  <div id="appScreen" hidden>
+    <aside class="sidebar">
+      <a class="brand" href="#" aria-label="Roket Takımı ana sayfa" data-go="home">
+        <span class="brand-icon">🚀</span>
+        <span>ROKET<span class="brand-dot">.</span></span>
+      </a>
+      <p class="side-label">ÇALIŞMA ALANI</p>
+      <nav class="side-nav" aria-label="Ana menü">
+        <button class="side-link active" data-page="home"><span class="nav-icon">⌂</span> Genel bakış</button>
+        <button class="side-link" data-page="journal"><span class="nav-icon">＋</span> Çalışma günlüğü</button>
+        <button class="side-link" data-page="posts"><span class="nav-icon">▤</span> Takım paylaşımları</button>
+        <button class="side-link" data-page="calendar"><span class="nav-icon">▦</span> Takım takvimi</button>
+        <button class="side-link" data-page="account"><span class="nav-icon">◉</span> Hesap ayarları</button>
+        <button class="side-link" data-page="admin" id="adminMenu" hidden><span class="nav-icon">⚙</span> Yönetici paneli</button>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="user-mini">
+          <div class="avatar" id="sideAvatar">R</div>
+          <div class="user-mini-copy">
+            <strong id="sideName">Üye</strong>
+            <small id="sideRole">Takım üyesi</small>
+          </div>
+        </div>
+        <button id="logoutBtn" class="logout-btn"><span aria-hidden="true">↪</span> Çıkış yap</button>
       </div>
-      <div id="allPosts" class="posts-grid"></div>
-      <p id="emptyMessage" class="empty" hidden>Henüz paylaşım bulunmuyor.</p>
-    </section>
+    </aside>
 
-    <footer>© 2026 Roket Takımı · Birlikte daha yükseğe.</footer>
-  </main>
-</div>
+    <main class="main-content">
+      <header class="topbar">
+        <div>
+          <span class="muted">ROKET TAKIMI <span class="crumb">/</span> PORTAL</span>
+          <h2 id="pageTitle">Genel bakış</h2>
+        </div>
+        <div class="top-user">
+          <span id="welcomeName">Merhaba!</span>
+          <div class="avatar avatar-small" id="topAvatar">R</div>
+        </div>
+      </header>
 
-<script src="script.js"></script>
+      <section id="homePage" class="page">
+        <div class="welcome-card">
+          <div class="welcome-copy">
+            <span class="welcome-tag"><span class="eyebrow-dot"></span> TAKIM PORTALI</span>
+            <h1>Birlikte üretiyor,<br>birlikte yükseliyoruz.</h1>
+            <p>Bugünkü çalışmalarını kaydet, takımının gelişimini takip et.</p>
+            <button class="main-btn small-btn" data-go="journal">Çalışma ekle <span aria-hidden="true">＋</span></button>
+          </div>
+          <div class="welcome-illustration" aria-hidden="true"><span class="planet-ring"></span><span class="rocket-emoji">🚀</span><span class="illustration-star">✦</span></div>
+          <span class="welcome-coordinate" aria-hidden="true">38°25' N&nbsp; 27°08' E</span>
+        </div>
+
+        <div class="stats">
+          <div class="stat-card"><span class="stat-icon">↗</span><span>Toplam çalışma</span><strong id="totalPosts">0</strong><small>Paylaşılan kayıt</small></div>
+          <div class="stat-card"><span class="stat-icon">◷</span><span>Çalışılan gün</span><strong id="totalDays">0</strong><small>Farklı tarih</small></div>
+          <div class="stat-card"><span class="stat-icon">◎</span><span>Takım üyeleri</span><strong id="totalMembers">0</strong><small>Kayıtlı hesap</small></div>
+        </div>
+
+        <section class="attendance-card quick-attendance">
+          <div class="section-heading">
+            <div><h2>Bugünkü takım notun</h2><p>Bugün hangi görev üzerinde çalışıyorsun?</p></div>
+            <span class="today-chip">BUGÜN</span>
+          </div>
+          <div class="attendance-form">
+            <label for="taskSelect">Görev alanı</label>
+            <select id="taskSelect">
+              <option value="">Bir görev seç</option>
+              <option>Yazılım</option><option>Elektronik</option><option>Mekanik</option>
+              <option>Aviyonik</option><option>Tasarım</option><option>Diğer</option>
+            </select>
+            <label for="taskDescription">Kısa not</label>
+            <textarea id="taskDescription" maxlength="500" placeholder="Bugünkü ilerlemeni kısaca anlat..."></textarea>
+            <div class="attendance-submit-row">
+              <p id="attendanceMessage" class="message" role="status" aria-live="polite"></p>
+              <button id="attendanceBtn" class="main-btn small-btn" type="button">Notu kaydet <span aria-hidden="true">→</span></button>
+            </div>
+          </div>
+        </section>
+
+        <div class="section-heading">
+          <div><h2>Son çalışmalar</h2><p>Takımın en yeni paylaşımları</p></div>
+          <button class="text-btn" data-go="posts">Tümünü gör <span aria-hidden="true">→</span></button>
+        </div>
+        <div id="homePosts" class="posts-grid"></div>
+      </section>
+
+      <section id="journalPage" class="page" hidden>
+        <div class="section-heading"><div><h2>Çalışma günlüğü</h2><p>İlerlemelerini takımınla paylaş.</p></div></div>
+        <form id="postForm" class="form-card">
+          <div class="field"><label for="workDate">Çalışma tarihi</label><input type="date" id="workDate" required></div>
+          <div class="field"><label for="workTitle">Çalışma başlığı</label><input id="workTitle" maxlength="100" required placeholder="Örn: Roket gövdesi tasarımı"></div>
+          <div class="field"><label for="workDescription">Bugün neler yaptın?</label><textarea id="workDescription" maxlength="1500" required placeholder="Yaptığın çalışmaları, öğrendiklerini ve ilerlemeleri anlat..."></textarea></div>
+          <div class="field"><label for="workImage">Çalışma fotoğrafı <span class="optional">(isteğe bağlı)</span></label><input type="file" id="workImage" accept="image/*"><small>Bir fotoğraf, en fazla 1 MB.</small><img id="imagePreview" class="preview" hidden alt="Fotoğraf önizlemesi"></div>
+          <button class="main-btn" type="submit">Çalışmayı yayınla <span aria-hidden="true">↗</span></button>
+          <p id="postMessage" class="message" role="status" aria-live="polite"></p>
+        </form>
+      </section>
+
+      <section id="postsPage" class="page" hidden>
+        <div class="section-heading"><div><h2>Takım paylaşımları</h2><p>Takım arkadaşlarının çalışmalarını keşfet.</p></div></div>
+        <div class="filters"><input id="searchInput" type="search" placeholder="Başlık veya üye ara..." aria-label="Paylaşımlarda ara"><input type="date" id="filterDate" aria-label="Tarihe göre filtrele"></div>
+        <div id="allPosts" class="posts-grid"></div>
+        <p id="emptyMessage" class="empty" hidden>Henüz paylaşım bulunmuyor.</p>
+      </section>
+
+      <section id="calendarPage" class="page" hidden>
+        <div class="section-heading"><div><h2>Takım takvimi</h2><p>Takım üyelerinin günlük katılım notlarını incele.</p></div></div>
+        <div class="calendar-card">
+          <div class="calendar-header"><button id="prevMonth" type="button" aria-label="Önceki ay">‹</button><h3 id="monthTitle"></h3><button id="nextMonth" type="button" aria-label="Sonraki ay">›</button></div>
+          <div class="calendar-grid" id="calendarGrid"></div>
+        </div>
+        <div class="attendance-card"><h3 id="selectedDateTitle">Bir gün seç</h3><div id="attendanceList">Takvimden bir gün seçerek katılımcıları görebilirsin.</div></div>
+      </section>
+
+      <section id="accountPage" class="page" hidden>
+        <div class="section-heading"><div><h2>Hesap ayarları</h2><p>Profil bilgilerini ve şifreni buradan güncelle.</p></div></div>
+        <div class="account-card">
+          <div class="account-card-heading"><div class="avatar account-avatar" id="accountAvatar">R</div><div><h3 id="accountDisplayName">Üye hesabı</h3><p id="accountUsername">@kullanici</p></div></div>
+          <form id="profileForm">
+            <div class="field"><label for="profileName">Ad soyad</label><input id="profileName" autocomplete="name" required maxlength="60"></div>
+            <div class="field"><label for="currentPassword">Mevcut şifre</label><div class="password-wrap"><input id="currentPassword" type="password" autocomplete="current-password" required placeholder="Değişiklikleri doğrulamak için"><button class="password-toggle" type="button" data-password-toggle="currentPassword" aria-label="Şifreyi göster">Göster</button></div><small>Profilini kaydetmek için mevcut şifreni doğrula.</small></div>
+            <div class="field"><label for="newPassword">Yeni şifre <span class="optional">(isteğe bağlı)</span></label><div class="password-wrap"><input id="newPassword" type="password" autocomplete="new-password" minlength="8" placeholder="En az 8 karakter"><button class="password-toggle" type="button" data-password-toggle="newPassword" aria-label="Şifreyi göster">Göster</button></div></div>
+            <div class="field"><label for="confirmNewPassword">Yeni şifreyi tekrar yaz</label><div class="password-wrap"><input id="confirmNewPassword" type="password" autocomplete="new-password" minlength="8" placeholder="Yeni şifreni doğrula"><button class="password-toggle" type="button" data-password-toggle="confirmNewPassword" aria-label="Şifreyi göster">Göster</button></div></div>
+            <button class="main-btn" type="submit">Hesap bilgilerini kaydet <span aria-hidden="true">→</span></button>
+            <p id="profileMessage" class="message" role="status" aria-live="polite"></p>
+          </form>
+        </div>
+      </section>
+
+      <section id="adminPage" class="page" hidden>
+        <div class="section-heading"><div><h2>Yönetici paneli</h2><p>Takım üyelerini ve çalışmaları yönet.</p></div><span class="admin-badge">YÖNETİCİ</span></div>
+        <div class="stats">
+          <div class="stat-card"><span>Üye sayısı</span><strong id="adminMembers">0</strong></div>
+          <div class="stat-card"><span>Katılım kaydı</span><strong id="adminAttendance">0</strong></div>
+          <div class="stat-card"><span>Çalışma paylaşımı</span><strong id="adminPosts">0</strong></div>
+        </div>
+        <div class="admin-card"><h3>Takım üyeleri</h3><div id="memberList"></div></div>
+        <div class="admin-card"><h3>Son katılımlar</h3><div id="adminAttendanceList"></div></div>
+      </section>
+
+      <footer>© 2026 Roket Takımı <span>·</span> Birlikte daha yükseğe.</footer>
+    </main>
+  </div>
+  <script src="script.js"></script>
 </body>
 </html>

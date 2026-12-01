@@ -40,6 +40,7 @@ async function hashPassword(password, salt) {
 function showAuth() {
   $("authScreen").hidden = false;
   $("appScreen").hidden = true;
+  $("adminMenu").hidden = true;
 }
 
 function showApp() {
@@ -48,8 +49,17 @@ function showApp() {
 
   $("sideName").textContent = currentUser.name;
   $("welcomeName").textContent = "Merhaba, " + currentUser.name;
-  $("sideAvatar").textContent = currentUser.name[0].toUpperCase();
-  $("topAvatar").textContent = currentUser.name[0].toUpperCase();
+  const initial = currentUser.name.trim().charAt(0).toUpperCase() || "R";
+  $("sideAvatar").textContent = initial;
+  $("topAvatar").textContent = initial;
+  $("accountAvatar").textContent = initial;
+  $("accountDisplayName").textContent = currentUser.name;
+  $("accountUsername").textContent = "@" + currentUser.username;
+  $("profileName").value = currentUser.name;
+  $("sideRole").textContent = currentUser.username === "admin"
+    ? "Yönetici"
+    : "Takım üyesi";
+  updateRole();
 
   $("workDate").value = new Date().toLocaleDateString("en-CA");
   render();
@@ -59,6 +69,8 @@ function showApp() {
 $("loginTab").onclick = () => {
   $("loginTab").classList.add("active");
   $("registerTab").classList.remove("active");
+  $("loginTab").setAttribute("aria-selected", "true");
+  $("registerTab").setAttribute("aria-selected", "false");
   $("loginForm").hidden = false;
   $("registerForm").hidden = true;
   $("authMessage").textContent = "";
@@ -67,10 +79,22 @@ $("loginTab").onclick = () => {
 $("registerTab").onclick = () => {
   $("registerTab").classList.add("active");
   $("loginTab").classList.remove("active");
+  $("registerTab").setAttribute("aria-selected", "true");
+  $("loginTab").setAttribute("aria-selected", "false");
   $("registerForm").hidden = false;
   $("loginForm").hidden = true;
   $("authMessage").textContent = "";
 };
+
+document.querySelectorAll("[data-password-toggle]").forEach(button => {
+  button.addEventListener("click", () => {
+    const input = $(button.dataset.passwordToggle);
+    const visible = input.type === "password";
+    input.type = visible ? "text" : "password";
+    button.textContent = visible ? "Gizle" : "Göster";
+    button.setAttribute("aria-label", visible ? "Şifreyi gizle" : "Şifreyi göster");
+  });
+});
 
 // KAYIT
 $("registerForm").addEventListener("submit", async e => {
@@ -79,6 +103,9 @@ $("registerForm").addEventListener("submit", async e => {
   const name = $("registerName").value.trim();
   const username = cleanUsername($("registerUsername").value);
   const password = $("registerPassword").value;
+  const passwordConfirm = $("registerPasswordConfirm").value;
+
+  $("authMessage").style.color = "";
 
   if (!/^[a-z0-9_]{3,20}$/.test(username)) {
     $("authMessage").textContent =
@@ -86,8 +113,13 @@ $("registerForm").addEventListener("submit", async e => {
     return;
   }
 
-  if (password.length < 6) {
-    $("authMessage").textContent = "Şifre en az 6 karakter olmalı.";
+  if (password.length < 8) {
+    $("authMessage").textContent = "Şifre en az 8 karakter olmalı.";
+    return;
+  }
+
+  if (password !== passwordConfirm) {
+    $("authMessage").textContent = "Şifreler birbiriyle eşleşmiyor.";
     return;
   }
 
@@ -109,7 +141,13 @@ $("registerForm").addEventListener("submit", async e => {
     passwordHash
   });
 
-  save(DB.users, users);
+  try {
+    save(DB.users, users);
+  } catch {
+    $("authMessage").textContent =
+      "Hesap kaydedilemedi. Tarayıcı depolama alanını kontrol edip tekrar dene.";
+    return;
+  }
 
   $("authMessage").style.color = "#27835b";
   $("authMessage").textContent = "Hesabın oluşturuldu! Şimdi giriş yapabilirsin.";
@@ -172,12 +210,94 @@ function restoreSession() {
 $("logoutBtn").onclick = () => {
   sessionStorage.removeItem(DB.session);
   currentUser = null;
+  $("profileForm").reset();
+  $("loginForm").reset();
   showAuth();
 };
 
+$("profileForm").addEventListener("submit", async e => {
+  e.preventDefault();
+
+  const name = $("profileName").value.trim();
+  const currentPassword = $("currentPassword").value;
+  const newPassword = $("newPassword").value;
+  const confirmNewPassword = $("confirmNewPassword").value;
+  const message = $("profileMessage");
+
+  message.style.color = "";
+
+  if (!name) {
+    message.textContent = "Ad soyad alanını doldur.";
+    return;
+  }
+
+  const currentHash = await hashPassword(currentPassword, currentUser.salt);
+  if (currentHash !== currentUser.passwordHash) {
+    message.textContent = "Mevcut şifren doğru değil.";
+    return;
+  }
+
+  if (newPassword || confirmNewPassword) {
+    if (newPassword.length < 8) {
+      message.textContent = "Yeni şifre en az 8 karakter olmalı.";
+      return;
+    }
+
+    if (newPassword !== confirmNewPassword) {
+      message.textContent = "Yeni şifreler birbiriyle eşleşmiyor.";
+      return;
+    }
+  }
+
+  const users = read(DB.users);
+  const updatedUser = { ...currentUser, name };
+
+  if (newPassword) {
+    updatedUser.salt = crypto.randomUUID();
+    updatedUser.passwordHash = await hashPassword(newPassword, updatedUser.salt);
+  }
+
+  const updatedUsers = users.map(user =>
+    user.id === updatedUser.id ? updatedUser : user
+  );
+  const updatedPosts = read(DB.posts).map(post =>
+    post.userId === updatedUser.id ? { ...post, author: name } : post
+  );
+  const updatedAttendance = getAttendance().map(record =>
+    record.userId === updatedUser.id ? { ...record, name } : record
+  );
+
+  try {
+    save(DB.users, updatedUsers);
+    save(DB.posts, updatedPosts);
+    saveAttendance(updatedAttendance);
+  } catch {
+    message.textContent =
+      "Değişiklikler kaydedilemedi. Tarayıcı depolama alanını kontrol edip tekrar dene.";
+    return;
+  }
+
+  currentUser = updatedUser;
+  $("welcomeName").textContent = "Merhaba, " + name;
+  $("sideName").textContent = name;
+  $("sideAvatar").textContent = name.charAt(0).toUpperCase();
+  $("topAvatar").textContent = name.charAt(0).toUpperCase();
+  $("accountAvatar").textContent = name.charAt(0).toUpperCase();
+  $("accountDisplayName").textContent = name;
+  $("currentPassword").value = "";
+  $("newPassword").value = "";
+  $("confirmNewPassword").value = "";
+  message.style.color = "#23896c";
+  message.textContent = newPassword
+    ? "Profilin ve şifren güncellendi."
+    : "Profil bilgilerin güncellendi.";
+  render();
+  renderAdmin();
+});
+
 // SAYFA GEÇİŞLERİ
 function navigate(page) {
-  const pages = ["home", "journal", "posts", "calendar", "admin"];
+  const pages = ["home", "journal", "posts", "calendar", "account", "admin"];
   if (!pages.includes(page)) return;
 
   pages.forEach(p => {
@@ -189,14 +309,18 @@ function navigate(page) {
   });
 
   const titles = {
-    home: "Genel Bakış",
-    journal: "Çalışma Günlüğü",
-    posts: "Takım Paylaşımları"
+    home: "Genel bakış",
+    journal: "Çalışma günlüğü",
+    posts: "Takım paylaşımları",
+    calendar: "Takım takvimi",
+    account: "Hesap ayarları",
+    admin: "Yönetici paneli"
   };
 
   $("pageTitle").textContent = titles[page];
 
   if (page === "posts") renderPosts($("allPosts"), true);
+  if (page === "account") $("profileMessage").textContent = "";
 }
 
 document.querySelectorAll("[data-page]").forEach(btn => {
@@ -511,10 +635,7 @@ function renderCalendar() {
     .forEach(day => {
       const el = document.createElement("div");
       el.textContent = day;
-      el.style.textAlign = "center";
-      el.style.fontSize = "12px";
-      el.style.padding = "8px 0";
-      el.style.color = "#8290a0";
+      el.className = "calendar-weekday";
       grid.appendChild(el);
     });
 
@@ -687,4 +808,3 @@ function updateRole() {
 }
 
 // Önceki showApp fonksiyonunun sonuna ekle:
-// updateRole();
