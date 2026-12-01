@@ -245,7 +245,7 @@ create policy "Members or admins can delete team images"
     and public.is_team_approved()
   );
 
--- Grants admin access only to the existing account; it does not trust public signup metadata.
+-- Grants admin access only to the explicitly listed accounts; it does not trust public signup metadata.
 update public.profiles
 set is_admin = true, is_approved = true
-where username = 'bayramyesilbas';
+where username in ('bayramyesilbas', 'caliciomerefe');
