@@ -295,10 +295,51 @@
         <div class="team-directory">
           <div class="team-directory-heading">
             <div><span class="technical-eyebrow">PROJE EKİBİ</span><h3>Takım üyeleri</h3></div>
-            <span class="team-count">20 KİŞİLİK ALAN</span>
+            <span class="team-count" id="teamDirectoryCount">0 KİŞİ</span>
           </div>
-          <p class="team-directory-help">Ad, görev ve fotoğraf bilgilerini doldur. Bilgiler bu tarayıcıda otomatik olarak saklanır.</p>
-          <div id="teamDirectoryGrid" class="team-directory-grid"></div>
+          <p class="team-directory-help">Takım listesi herkese açıktır; kişi ekleme ve düzenleme yalnızca yöneticilere açıktır.</p>
+          <div class="team-directory-tabs" id="teamDirectoryTabs" role="tablist" aria-label="Takım üyesi işlemleri" hidden>
+            <button class="team-directory-tab active" id="teamDirectoryListTab" type="button" role="tab" aria-selected="true">Takım üyeleri</button>
+            <button class="team-directory-tab" id="teamDirectoryAddTab" type="button" role="tab" aria-selected="false">Kişi ekle</button>
+          </div>
+          <div id="teamDirectoryListPanel" role="tabpanel">
+            <div id="teamDirectoryGrid" class="team-directory-grid"></div>
+            <p id="teamDirectoryEmpty" class="empty" hidden>Henüz takım üyesi eklenmemiş.</p>
+          </div>
+          <div id="teamDirectoryFormPanel" role="tabpanel" hidden>
+            <form id="teamMemberForm" class="form-card team-member-form">
+              <h4 id="teamMemberFormTitle">Yeni kişi ekle</h4>
+              <input id="teamMemberId" type="hidden">
+              <div class="field">
+                <label for="teamMemberName">Ad soyad</label>
+                <input id="teamMemberName" maxlength="60" required placeholder="Takım üyesinin adı">
+              </div>
+              <div class="field">
+                <label for="teamMemberRole">Görev alanı</label>
+                <select id="teamMemberRole" required>
+                  <option value="">Görev alanı seç</option>
+                  <option value="Yazılım">Yazılım</option>
+                  <option value="Elektronik">Elektronik</option>
+                  <option value="Mekanik">Mekanik</option>
+                  <option value="Aviyonik">Aviyonik</option>
+                  <option value="Tasarım">Tasarım</option>
+                  <option value="Diğer">Diğer</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="teamMemberPhoto">Fotoğraf <span class="optional">(isteğe bağlı)</span></label>
+                <input id="teamMemberPhoto" type="file" accept="image/jpeg,image/png,image/gif,image/webp">
+                <small>JPG, PNG, GIF veya WebP; en fazla 1 MB.</small>
+                <img id="teamMemberPhotoPreview" class="preview" hidden alt="Takım üyesi fotoğraf önizlemesi">
+              </div>
+              <div class="team-member-form-actions">
+                <button id="teamMemberSubmit" class="main-btn" type="submit">Kişiyi ekle</button>
+                <button id="teamMemberCancel" class="text-btn" type="button" hidden>Vazgeç</button>
+              </div>
+              <p id="teamDirectoryMessage" class="message" role="status" aria-live="polite"></p>
+            </form>
+          </div>
+          <p id="teamDirectoryMessageView" class="message" role="status" aria-live="polite"></p>
         </div>
         <div class="technical-note">
           <strong>Çalışma notu</strong>

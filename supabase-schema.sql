@@ -34,6 +34,14 @@ create table if not exists public.attendance (
   unique (user_id, date)
 );
 
+create table if not exists public.team_directory (
+  id uuid primary key default gen_random_uuid(),
+  name text not null check (char_length(name) between 1 and 60),
+  team_role text not null check (team_role in ('Yazılım', 'Elektronik', 'Mekanik', 'Aviyonik', 'Tasarım', 'Diğer')),
+  image_path text,
+  created_at timestamptz not null default now()
+);
+
 create or replace function public.handle_new_user()
 returns trigger
 language plpgsql
@@ -134,6 +142,7 @@ grant execute on function public.admin_delete_member(uuid) to authenticated;
 alter table public.profiles enable row level security;
 alter table public.posts enable row level security;
 alter table public.attendance enable row level security;
+alter table public.team_directory enable row level security;
 
 revoke all on public.profiles from anon, authenticated;
 grant select on public.profiles to authenticated;
@@ -142,6 +151,29 @@ revoke all on public.posts from anon, authenticated;
 grant select, insert, update, delete on public.posts to authenticated;
 revoke all on public.attendance from anon, authenticated;
 grant select, insert, update, delete on public.attendance to authenticated;
+revoke all on public.team_directory from anon, authenticated;
+grant select, insert, update, delete on public.team_directory to authenticated;
+
+drop policy if exists "Approved members can read team directory" on public.team_directory;
+create policy "Approved members can read team directory"
+  on public.team_directory for select to authenticated
+  using (public.is_team_approved());
+
+drop policy if exists "Admins can add team directory members" on public.team_directory;
+create policy "Admins can add team directory members"
+  on public.team_directory for insert to authenticated
+  with check (public.is_team_admin());
+
+drop policy if exists "Admins can update team directory members" on public.team_directory;
+create policy "Admins can update team directory members"
+  on public.team_directory for update to authenticated
+  using (public.is_team_admin())
+  with check (public.is_team_admin());
+
+drop policy if exists "Admins can delete team directory members" on public.team_directory;
+create policy "Admins can delete team directory members"
+  on public.team_directory for delete to authenticated
+  using (public.is_team_admin());
 
 drop policy if exists "Team members can read profiles" on public.profiles;
 create policy "Team members can read profiles"

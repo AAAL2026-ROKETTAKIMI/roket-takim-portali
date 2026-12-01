@@ -9,6 +9,8 @@ const supabaseClient = window.supabase && window.ROKET_SUPABASE_URL && window.RO
 let currentUser = null;
 let selectedImageFile = null;
 let shared = { profiles: [], posts: [], attendance: [] };
+let teamDirectoryMembers = [];
+let selectedTeamMemberPhoto = null;
 let calendarDate = new Date();
 let selectedDate = "";
 
@@ -94,6 +96,18 @@ function mapAttendance(row) {
   };
 }
 
+function mapTeamDirectoryMember(row) {
+  return {
+    id: row.id,
+    name: row.name,
+    teamRole: row.team_role,
+    imagePath: row.image_path,
+    image: row.image_path
+      ? supabaseClient.storage.from(IMAGE_BUCKET).getPublicUrl(row.image_path).data.publicUrl
+      : ""
+  };
+}
+
 async function loadSharedData() {
   const [profilesResult, postsResult, attendanceResult] = await Promise.all([
     supabaseClient.from("profiles").select("*").order("created_at"),
@@ -106,6 +120,30 @@ async function loadSharedData() {
   shared.profiles = profilesResult.data;
   shared.posts = postsResult.data.map(mapPost);
   shared.attendance = attendanceResult.data.map(mapAttendance);
+}
+
+async function loadTeamDirectory() {
+  const message = $("teamDirectoryMessageView");
+  message.style.color = "";
+  message.textContent = "Takım üyeleri yükleniyor...";
+  try {
+    const { data, error } = await supabaseClient
+      .from("team_directory")
+      .select("*")
+      .order("created_at");
+    if (error) throw error;
+
+    teamDirectoryMembers = data.map(mapTeamDirectoryMember);
+    renderTeamDirectory();
+    message.textContent = "";
+  } catch (error) {
+    teamDirectoryMembers = [];
+    renderTeamDirectory();
+    $("teamDirectoryEmpty").hidden = true;
+    message.textContent = /relation .* does not exist|could not find the table|schema cache/i.test(error && error.message)
+      ? "Takım üyesi listesi kurulmamış. supabase-schema.sql dosyasını Supabase SQL Editor'da çalıştır."
+      : errorText(error);
+  }
 }
 
 async function openUserSession(authUser) {
@@ -373,13 +411,19 @@ function navigate(page) {
     home: "Genel bakış",
     journal: "Çalışma günlüğü",
     posts: "Takım paylaşımları",
-    calendar: "Takım takvimi", technical: "Teknik bilgiler",
+    calendar: "Takım takvimi",
+    technical: "Teknik bilgiler",
     account: "Hesap ayarları",
     admin: "Yönetici paneli"
   };
   $("pageTitle").textContent = titles[page];
   if (page === "posts") renderPosts($("allPosts"), true);
   if (page === "calendar") renderCalendar();
+  if (page === "technical") {
+    resetTeamMemberForm();
+    setTeamDirectoryTab("list");
+    loadTeamDirectory();
+  }
   if (page === "admin") renderAdmin();
   if (page === "account") $("profileMessage").textContent = "";
 }
@@ -389,6 +433,108 @@ document.querySelectorAll("[data-page]").forEach(button => {
 });
 document.querySelectorAll("[data-go]").forEach(button => {
   button.onclick = () => navigate(button.dataset.go);
+});
+
+$("teamDirectoryListTab").onclick = () => {
+  resetTeamMemberForm();
+  setTeamDirectoryTab("list");
+};
+$("teamDirectoryAddTab").onclick = () => {
+  if (!isAdmin()) return;
+  resetTeamMemberForm();
+  setTeamDirectoryTab("form");
+};
+$("teamMemberCancel").onclick = () => {
+  resetTeamMemberForm();
+  setTeamDirectoryTab("list");
+};
+
+$("teamMemberPhoto").addEventListener("change", event => {
+  const file = event.target.files[0];
+  selectedTeamMemberPhoto = null;
+  $("teamMemberPhotoPreview").hidden = true;
+  if (!file) return;
+  const allowedTypes = ["image/jpeg", "image/png", "image/gif", "image/webp"];
+  if (!allowedTypes.includes(file.type)) {
+    $("teamDirectoryMessage").textContent = "JPG, PNG, GIF veya WebP biçiminde fotoğraf seç.";
+    event.target.value = "";
+    return;
+  }
+  if (file.size > 1024 * 1024) {
+    $("teamDirectoryMessage").textContent = "Fotoğraf en fazla 1 MB olabilir.";
+    event.target.value = "";
+    return;
+  }
+  selectedTeamMemberPhoto = file;
+  const reader = new FileReader();
+  reader.onload = () => {
+    $("teamMemberPhotoPreview").src = reader.result;
+    $("teamMemberPhotoPreview").hidden = false;
+  };
+  reader.readAsDataURL(file);
+});
+
+$("teamMemberForm").addEventListener("submit", async event => {
+  event.preventDefault();
+  if (!isAdmin() || !currentUser) return;
+
+  const id = $("teamMemberId").value || crypto.randomUUID();
+  const existing = teamDirectoryMembers.find(member => member.id === id);
+  const name = $("teamMemberName").value.trim();
+  const teamRole = $("teamMemberRole").value;
+  const message = $("teamDirectoryMessage");
+  message.style.color = "";
+  message.textContent = "";
+  if (!name || !TEAM_ROLES.includes(teamRole)) {
+    message.textContent = "Adı ve görev alanını kontrol et.";
+    return;
+  }
+
+  const submit = $("teamMemberSubmit");
+  let uploadedPath = null;
+  submit.disabled = true;
+  try {
+    let imagePath = existing ? existing.imagePath : null;
+    if (selectedTeamMemberPhoto) {
+      uploadedPath = `${currentUser.id}/team-directory/${id}-${crypto.randomUUID()}.${extensionFor(selectedTeamMemberPhoto)}`;
+      const { error: uploadError } = await supabaseClient.storage
+        .from(IMAGE_BUCKET)
+        .upload(uploadedPath, selectedTeamMemberPhoto, { contentType: selectedTeamMemberPhoto.type });
+      if (uploadError) throw uploadError;
+      imagePath = uploadedPath;
+    }
+
+    const { data, error } = await supabaseClient
+      .from("team_directory")
+      .upsert({ id, name, team_role: teamRole, image_path: imagePath })
+      .select("*")
+      .single();
+    if (error) throw error;
+
+    teamDirectoryMembers = teamDirectoryMembers.filter(member => member.id !== id);
+    teamDirectoryMembers.push(mapTeamDirectoryMember(data));
+    resetTeamMemberForm();
+    setTeamDirectoryTab("list");
+    renderTeamDirectory();
+    $("teamDirectoryMessageView").style.color = "#23896c";
+    $("teamDirectoryMessageView").textContent = existing ? "Takım üyesi güncellendi." : "Takım üyesi eklendi.";
+
+    if (uploadedPath && existing && existing.imagePath) {
+      const { error: removeError } = await supabaseClient.storage.from(IMAGE_BUCKET).remove([existing.imagePath]);
+      if (removeError) {
+        $("teamDirectoryMessageView").style.color = "";
+        $("teamDirectoryMessageView").textContent = "Bilgiler kaydedildi ancak eski fotoğraf silinemedi: " + errorText(removeError);
+      }
+    }
+  } catch (error) {
+    if (uploadedPath) {
+      const { error: cleanupError } = await supabaseClient.storage.from(IMAGE_BUCKET).remove([uploadedPath]);
+      if (cleanupError) console.error("Yüklenen takım fotoğrafı temizlenemedi:", cleanupError);
+    }
+    message.textContent = errorText(error);
+  } finally {
+    submit.disabled = false;
+  }
 });
 
 $("workImage").addEventListener("change", event => {
@@ -542,6 +688,132 @@ function renderPosts(container, applyFilters = false) {
   }
   container.replaceChildren(...posts.map(createPostCard));
   if (container.id === "allPosts") $("emptyMessage").hidden = posts.length !== 0;
+}
+
+function renderTeamDirectory() {
+  const grid = $("teamDirectoryGrid");
+  grid.replaceChildren();
+  $("teamDirectoryCount").textContent = `${teamDirectoryMembers.length} KİŞİ`;
+  $("teamDirectoryEmpty").hidden = teamDirectoryMembers.length > 0;
+  $("teamDirectoryTabs").hidden = !isAdmin();
+
+  if (!isAdmin()) {
+    $("teamDirectoryListPanel").hidden = false;
+    $("teamDirectoryFormPanel").hidden = true;
+  }
+
+  teamDirectoryMembers.forEach(member => {
+    const card = document.createElement("article");
+    card.className = "team-member-card";
+
+    const photo = document.createElement("div");
+    photo.className = "team-member-photo";
+    if (member.image) {
+      const image = document.createElement("img");
+      image.src = member.image;
+      image.alt = member.name;
+      photo.appendChild(image);
+    } else {
+      photo.textContent = member.name.trim().split(/\s+/).slice(0, 2)
+        .map(part => part.charAt(0).toLocaleUpperCase("tr"))
+        .join("");
+    }
+
+    const body = document.createElement("div");
+    body.className = "team-member-body";
+    const name = document.createElement("h4");
+    name.textContent = member.name;
+    const role = document.createElement("span");
+    role.className = "team-member-role";
+    role.textContent = member.teamRole;
+    body.append(name, role);
+
+    if (isAdmin()) {
+      const actions = document.createElement("div");
+      actions.className = "team-member-actions";
+      const editButton = document.createElement("button");
+      editButton.className = "text-btn";
+      editButton.type = "button";
+      editButton.textContent = "Düzenle";
+      editButton.onclick = () => editTeamDirectoryMember(member.id);
+      const deleteButton = document.createElement("button");
+      deleteButton.className = "delete-btn";
+      deleteButton.type = "button";
+      deleteButton.textContent = "Sil";
+      deleteButton.onclick = () => deleteTeamDirectoryMember(member.id);
+      actions.append(editButton, deleteButton);
+      body.appendChild(actions);
+    }
+
+    card.append(photo, body);
+    grid.appendChild(card);
+  });
+}
+
+function setTeamDirectoryTab(tab) {
+  if (!isAdmin() && tab !== "list") return;
+  const showForm = tab === "form";
+  $("teamDirectoryListPanel").hidden = showForm;
+  $("teamDirectoryFormPanel").hidden = !showForm;
+  $("teamDirectoryListTab").classList.toggle("active", !showForm);
+  $("teamDirectoryAddTab").classList.toggle("active", showForm);
+  $("teamDirectoryListTab").setAttribute("aria-selected", String(!showForm));
+  $("teamDirectoryAddTab").setAttribute("aria-selected", String(showForm));
+}
+
+function resetTeamMemberForm() {
+  $("teamMemberForm").reset();
+  $("teamMemberId").value = "";
+  $("teamMemberPhotoPreview").src = "";
+  $("teamMemberPhotoPreview").hidden = true;
+  $("teamMemberSubmit").textContent = "Kişiyi ekle";
+  $("teamMemberCancel").hidden = true;
+  $("teamMemberFormTitle").textContent = "Yeni kişi ekle";
+  $("teamDirectoryMessage").style.color = "";
+  $("teamDirectoryMessage").textContent = "";
+  selectedTeamMemberPhoto = null;
+}
+
+function editTeamDirectoryMember(id) {
+  if (!isAdmin()) return;
+  const member = teamDirectoryMembers.find(item => item.id === id);
+  if (!member) return;
+  resetTeamMemberForm();
+  $("teamMemberId").value = member.id;
+  $("teamMemberName").value = member.name;
+  $("teamMemberRole").value = member.teamRole;
+  $("teamMemberFormTitle").textContent = "Kişi bilgilerini düzenle";
+  $("teamMemberSubmit").textContent = "Değişiklikleri kaydet";
+  $("teamMemberCancel").hidden = false;
+  if (member.image) {
+    $("teamMemberPhotoPreview").src = member.image;
+    $("teamMemberPhotoPreview").hidden = false;
+  }
+  setTeamDirectoryTab("form");
+}
+
+async function deleteTeamDirectoryMember(id) {
+  if (!isAdmin()) return;
+  const member = teamDirectoryMembers.find(item => item.id === id);
+  if (!member || !confirm(member.name + " takım listesinden silinsin mi?")) return;
+
+  const { error } = await supabaseClient.from("team_directory").delete().eq("id", id);
+  if (error) {
+    $("teamDirectoryMessageView").textContent = errorText(error);
+    return;
+  }
+
+  teamDirectoryMembers = teamDirectoryMembers.filter(item => item.id !== id);
+  renderTeamDirectory();
+  $("teamDirectoryMessageView").style.color = "#23896c";
+  $("teamDirectoryMessageView").textContent = "Takım üyesi silindi.";
+  if (member.imagePath) {
+    const { error: imageError } = await supabaseClient.storage.from(IMAGE_BUCKET).remove([member.imagePath]);
+    if (imageError) {
+      $("teamDirectoryMessageView").style.color = "";
+      $("teamDirectoryMessageView").textContent = "Üye silindi ancak fotoğrafı silinemedi: " + errorText(imageError);
+    }
+  }
 }
 
 async function deletePost(id) {
