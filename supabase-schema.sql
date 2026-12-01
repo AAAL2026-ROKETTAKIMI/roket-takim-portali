@@ -185,5 +185,7 @@ create policy "Members or admins can delete team images"
     )
   );
 
--- After registering the first team owner, run:
--- update public.profiles set is_admin = true where username = 'your_username';
+-- Grants admin access only to the existing account; it does not trust public signup metadata.
+update public.profiles
+set is_admin = true
+where username = 'bayramyesilbas';
