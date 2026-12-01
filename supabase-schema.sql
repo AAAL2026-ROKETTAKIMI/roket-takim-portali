@@ -1,0 +1,189 @@
+create extension if not exists pgcrypto;
+
+create table if not exists public.profiles (
+  id uuid primary key references auth.users(id) on delete cascade,
+  username text not null unique check (username ~ '^[a-z0-9_]{3,20}$'),
+  name text not null,
+  team_role text not null check (team_role in ('Yazılım', 'Elektronik', 'Mekanik', 'Aviyonik', 'Tasarım', 'Diğer')),
+  is_admin boolean not null default false,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.posts (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references public.profiles(id) on delete cascade,
+  date date not null,
+  title text not null check (char_length(title) <= 100),
+  description text not null check (char_length(description) <= 1500),
+  image_path text,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.attendance (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references public.profiles(id) on delete cascade,
+  date date not null,
+  task text not null,
+  description text not null check (char_length(description) <= 500),
+  unique (user_id, date)
+);
+
+create or replace function public.handle_new_user()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  insert into public.profiles (id, username, name, team_role)
+  values (
+    new.id,
+    lower(new.raw_user_meta_data ->> 'username'),
+    btrim(new.raw_user_meta_data ->> 'name'),
+    new.raw_user_meta_data ->> 'team_role'
+  );
+  return new;
+end;
+$$;
+
+drop trigger if exists on_auth_user_created on auth.users;
+create trigger on_auth_user_created
+  after insert on auth.users
+  for each row execute function public.handle_new_user();
+
+create or replace function public.is_team_admin()
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select exists (
+    select 1 from public.profiles
+    where id = (select auth.uid()) and is_admin
+  );
+$$;
+
+create or replace function public.admin_delete_member(target_user_id uuid)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if not public.is_team_admin() then
+    raise exception 'Yönetici yetkisi gerekli.';
+  end if;
+  if target_user_id = (select auth.uid()) then
+    raise exception 'Kendi hesabınızı bu panelden silemezsiniz.';
+  end if;
+  delete from auth.users where id = target_user_id;
+end;
+$$;
+
+revoke all on function public.is_team_admin() from public;
+grant execute on function public.is_team_admin() to authenticated;
+revoke all on function public.admin_delete_member(uuid) from public;
+grant execute on function public.admin_delete_member(uuid) to authenticated;
+
+alter table public.profiles enable row level security;
+alter table public.posts enable row level security;
+alter table public.attendance enable row level security;
+
+revoke all on public.profiles from anon, authenticated;
+grant select on public.profiles to authenticated;
+grant update (name, team_role) on public.profiles to authenticated;
+revoke all on public.posts from anon, authenticated;
+grant select, insert, update, delete on public.posts to authenticated;
+revoke all on public.attendance from anon, authenticated;
+grant select, insert, update, delete on public.attendance to authenticated;
+
+drop policy if exists "Team members can read profiles" on public.profiles;
+create policy "Team members can read profiles"
+  on public.profiles for select to authenticated using (true);
+
+drop policy if exists "Members can update own profile" on public.profiles;
+create policy "Members can update own profile"
+  on public.profiles for update to authenticated
+  using (id = (select auth.uid()))
+  with check (id = (select auth.uid()));
+
+drop policy if exists "Team members can read posts" on public.posts;
+create policy "Team members can read posts"
+  on public.posts for select to authenticated using (true);
+
+drop policy if exists "Members can create own posts" on public.posts;
+create policy "Members can create own posts"
+  on public.posts for insert to authenticated
+  with check (user_id = (select auth.uid()));
+
+drop policy if exists "Members can update own posts" on public.posts;
+create policy "Members can update own posts"
+  on public.posts for update to authenticated
+  using (user_id = (select auth.uid()))
+  with check (user_id = (select auth.uid()));
+
+drop policy if exists "Members or admins can delete posts" on public.posts;
+create policy "Members or admins can delete posts"
+  on public.posts for delete to authenticated
+  using (user_id = (select auth.uid()) or public.is_team_admin());
+
+drop policy if exists "Team members can read attendance" on public.attendance;
+create policy "Team members can read attendance"
+  on public.attendance for select to authenticated using (true);
+
+drop policy if exists "Members can create own attendance" on public.attendance;
+create policy "Members can create own attendance"
+  on public.attendance for insert to authenticated
+  with check (user_id = (select auth.uid()));
+
+drop policy if exists "Members can update own attendance" on public.attendance;
+create policy "Members can update own attendance"
+  on public.attendance for update to authenticated
+  using (user_id = (select auth.uid()))
+  with check (user_id = (select auth.uid()));
+
+drop policy if exists "Members or admins can delete attendance" on public.attendance;
+create policy "Members or admins can delete attendance"
+  on public.attendance for delete to authenticated
+  using (user_id = (select auth.uid()) or public.is_team_admin());
+
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values (
+  'team-images',
+  'team-images',
+  true,
+  1048576,
+  array['image/jpeg', 'image/png', 'image/gif', 'image/webp']
+)
+on conflict (id) do update
+set public = excluded.public,
+    file_size_limit = excluded.file_size_limit,
+    allowed_mime_types = excluded.allowed_mime_types;
+
+drop policy if exists "Team images are public" on storage.objects;
+create policy "Team images are public"
+  on storage.objects for select to public
+  using (bucket_id = 'team-images');
+
+drop policy if exists "Members can upload own team images" on storage.objects;
+create policy "Members can upload own team images"
+  on storage.objects for insert to authenticated
+  with check (
+    bucket_id = 'team-images'
+    and (storage.foldername(name))[1] = (select auth.uid())::text
+  );
+
+drop policy if exists "Members or admins can delete team images" on storage.objects;
+create policy "Members or admins can delete team images"
+  on storage.objects for delete to authenticated
+  using (
+    bucket_id = 'team-images'
+    and (
+      (storage.foldername(name))[1] = (select auth.uid())::text
+      or public.is_team_admin()
+    )
+  );
+
+-- After registering the first team owner, run:
+-- update public.profiles set is_admin = true where username = 'your_username';

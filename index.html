@@ -54,8 +54,8 @@
 
         <form id="loginForm">
           <div class="field">
-            <label for="loginUsername">Kullanıcı adı</label>
-            <input id="loginUsername" autocomplete="username" required placeholder="Kullanıcı adın">
+            <label for="loginEmail">E-posta</label>
+            <input id="loginEmail" type="email" autocomplete="email" required placeholder="ornek@eposta.com">
           </div>
           <div class="field">
             <label for="loginPassword">Şifre</label>
@@ -71,6 +71,10 @@
           <div class="field">
             <label for="registerName">Ad soyad</label>
             <input id="registerName" autocomplete="name" required maxlength="60" placeholder="Adın ve soyadın">
+          </div>
+          <div class="field">
+            <label for="registerEmail">E-posta</label>
+            <input id="registerEmail" type="email" autocomplete="email" required placeholder="ornek@eposta.com">
           </div>
           <div class="field">
             <label for="registerRole">Takımdaki görev alanın</label>
@@ -107,7 +111,7 @@
         </form>
 
         <p id="authMessage" class="message" role="status" aria-live="polite"></p>
-        <p class="auth-note"><span class="lock-icon">◇</span> Hesabın bu cihazdaki tarayıcıda saklanır.</p>
+        <p class="auth-note"><span class="lock-icon">◇</span> Hesabın ve takım verilerin ortak alanda saklanır.</p>
       </div>
     </main>
   </div>
@@ -228,9 +232,10 @@
       <section id="accountPage" class="page" hidden>
         <div class="section-heading"><div><h2>Hesap ayarları</h2><p>Profil bilgilerini ve şifreni buradan güncelle.</p></div></div>
         <div class="account-card">
-          <div class="account-card-heading"><div class="avatar account-avatar" id="accountAvatar">R</div><div><h3 id="accountDisplayName">Üye hesabı</h3><p id="accountUsername">@kullanici</p><p id="accountRole">Görev belirtilmemiş</p></div></div>
+          <div class="account-card-heading"><div class="avatar account-avatar" id="accountAvatar">R</div><div><h3 id="accountDisplayName">Üye hesabı</h3><p id="accountUsername">@kullanici</p><p id="accountEmail">ornek@eposta.com</p><p id="accountRole">Görev alanı</p></div></div>
           <form id="profileForm">
             <div class="field"><label for="profileName">Ad soyad</label><input id="profileName" autocomplete="name" required maxlength="60"></div>
+            <div class="field"><label for="profileRole">Görev alanı</label><select id="profileRole" required><option value="Yazılım">Yazılım</option><option value="Elektronik">Elektronik</option><option value="Mekanik">Mekanik</option><option value="Aviyonik">Aviyonik</option><option value="Tasarım">Tasarım</option><option value="Diğer">Diğer</option></select></div>
             <div class="field"><label for="currentPassword">Mevcut şifre</label><div class="password-wrap"><input id="currentPassword" type="password" autocomplete="current-password" required placeholder="Değişiklikleri doğrulamak için"><button class="password-toggle" type="button" data-password-toggle="currentPassword" aria-label="Şifreyi göster">Göster</button></div><small>Profilini kaydetmek için mevcut şifreni doğrula.</small></div>
             <div class="field"><label for="newPassword">Yeni şifre <span class="optional">(isteğe bağlı)</span></label><div class="password-wrap"><input id="newPassword" type="password" autocomplete="new-password" minlength="8" placeholder="En az 8 karakter"><button class="password-toggle" type="button" data-password-toggle="newPassword" aria-label="Şifreyi göster">Göster</button></div></div>
             <div class="field"><label for="confirmNewPassword">Yeni şifreyi tekrar yaz</label><div class="password-wrap"><input id="confirmNewPassword" type="password" autocomplete="new-password" minlength="8" placeholder="Yeni şifreni doğrula"><button class="password-toggle" type="button" data-password-toggle="confirmNewPassword" aria-label="Şifreyi göster">Göster</button></div></div>
@@ -254,6 +259,8 @@
       <footer>© 2026 Roket Takımı <span>·</span> Birlikte daha yükseğe.</footer>
     </main>
   </div>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabase-config.js"></script>
   <script src="script.js"></script>
 </body>
 </html>
