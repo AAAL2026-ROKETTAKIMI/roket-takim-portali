@@ -34,10 +34,10 @@ input::placeholder, textarea::placeholder { color: #a4acbd; }
 .auth-showcase::after { right: 12%; bottom: 20%; transform: scale(.7); }
 .brand { position: relative; z-index: 1; display: inline-flex; width: fit-content; align-items: center; gap: 10px; color: var(--ink); font-size: 19px; font-weight: 850; letter-spacing: 1.6px; text-decoration: none; }
 .brand-light { color: white; }
-.brand-logo { display: block; flex: 0 0 auto; border: 1px solid rgba(198, 155, 67, .3); border-radius: 8px; background: #080705; object-fit: cover; object-position: center; }
-.brand-logo-showcase { width: 174px; height: 70px; }
-.brand-logo-sidebar { width: 116px; height: 47px; }
-.brand-logo-mobile { width: 150px; height: 61px; }
+.brand-logo { display: block; max-width: 100%; flex: 0 1 auto; border: 1px solid rgba(198, 155, 67, .3); border-radius: 6px; background: #080705; object-fit: contain; object-position: center; }
+.brand-logo-showcase { width: 180px; height: 56px; }
+.brand-logo-sidebar { width: 122px; height: 38px; }
+.brand-logo-mobile { width: 148px; height: 46px; }
 .brand-dot { color: var(--cyan); }
 .showcase-copy { position: relative; z-index: 1; max-width: 510px; margin: auto 0; padding: 50px 0 0; }
 .eyebrow { color: #997126; font-size: 10px; font-weight: 800; letter-spacing: 1.8px; }
@@ -206,7 +206,7 @@ footer span { padding: 0 4px; color: #c1c6d0; }
   .auth-mobile-brand { display: inline-flex; margin-bottom: 38px; font-size: 17px; }
   .sidebar { position: sticky; top: 0; right: 0; bottom: auto; width: 100%; height: auto; padding: 11px 14px; border-right: 0; border-bottom: 1px solid var(--line); }
   .sidebar .brand { margin: 0 0 10px 4px; }
-  .brand-logo-sidebar { width: 100px; height: 40px; }
+  .brand-logo-sidebar { width: 96px; height: 30px; }
   .side-label { display: none; }
   .sidebar-bottom { display: flex; margin-top: 8px; }
   .user-mini { display: none; }
