@@ -125,6 +125,7 @@
         <button class="side-link" data-page="journal"><span class="nav-icon">＋</span> Çalışma günlüğü</button>
         <button class="side-link" data-page="posts"><span class="nav-icon">▤</span> Takım paylaşımları</button>
         <button class="side-link" data-page="calendar"><span class="nav-icon">▦</span> Takım takvimi</button>
+        <button class="side-link" data-page="technical"><span class="nav-icon">⌁</span> Teknik bilgiler</button>
         <button class="side-link" data-page="account"><span class="nav-icon">◉</span> Hesap ayarları</button>
         <button class="side-link" data-page="admin" id="adminMenu" hidden><span class="nav-icon">⚙</span> Yönetici paneli</button>
       </nav>
@@ -224,6 +225,86 @@
           <div class="calendar-grid" id="calendarGrid"></div>
         </div>
         <div class="attendance-card"><h3 id="selectedDateTitle">Bir gün seç</h3><div id="attendanceList">Takvimden bir gün seçerek katılımcıları görebilirsin.</div></div>
+      </section>
+
+      <section id="technicalPage" class="page" hidden>
+        <div class="section-heading">
+          <div><h2>Teknik bilgiler</h2><p>Roket tasarımında temel görev alanları ve çalışma başlıkları.</p></div>
+          <span class="technical-badge">TEKNİK MERKEZ</span>
+        </div>
+        <article class="technical-report">
+          <span class="technical-eyebrow">ÖN TASARIM RAPORU</span>
+          <h3>ÖTR nedir?</h3>
+          <p>ÖTR, roketimizin henüz üretim aşamasına geçmeden önce kağıt ve bilgisayar üzerindeki tüm mühendislik hesaplamalarının, tasarım çizimlerinin ve uçuş simülasyonlarının hakem heyetine sunulduğu ilk teknik rapordur. Yani roketimizin <strong>kimlik kartı</strong> ve <strong>yol haritası</strong>dır.</p>
+        </article>
+        <div class="technical-report-section">
+          <div>
+            <span class="technical-eyebrow">ÖTR NASIL HAZIRLANIR?</span>
+            <h3>Raporun kapsamı</h3>
+          </div>
+          <p>Takım olarak raporda roketimizi tasarlama, üretme ve güvenli biçimde uçurma sürecini bilimsel verilerle açıklıyoruz.</p>
+        </div>
+        <div class="technical-report-grid">
+          <article class="technical-report-card">
+            <span>01</span>
+            <div><h3>Aerodinamik ve Yapısal Tasarım</h3><p>Roketin boyu, çapı, burun konisi ve kanatçık ölçüleri belirlenir. Hangi malzemelerin kullanılacağı, taşıma kapasitesi ve yapısal dayanım hesapları raporda gösterilir.</p></div>
+          </article>
+          <article class="technical-report-card">
+            <span>02</span>
+            <div><h3>Uçuş Simülasyonu</h3><p>Seçilen roket motoruyla hedeflenen irtifaya güvenli biçimde ulaşılabilmesi için motor performansı, sürükleme, apogee ve stabilite verileri bilgisayar ortamında hesaplanır.</p></div>
+          </article>
+          <article class="technical-report-card">
+            <span>03</span>
+            <div><h3>Kurtarma Sistemi</h3><p>Roket en yüksek noktaya ulaştığında paraşütlerin ne zaman ve nasıl açılacağı; iniş hızları, tetikleme mekanizması ve kurtarma güvenliği açıklanır.</p></div>
+          </article>
+          <article class="technical-report-card">
+            <span>04</span>
+            <div><h3>Aviyonik Sistem</h3><p>Uçuş verilerini ölçecek sensörler, uçuş bilgisayarı, haberleşme modülleri, veri kaydı ve hata tespiti yöntemleri teknik olarak tanımlanır.</p></div>
+          </article>
+          <article class="technical-report-card">
+            <span>05</span>
+            <div><h3>Takım Organizasyonu ve Bütçe</h3><p>Görev dağılımı, sorumluluklar, proje takvimi, satın alma planı ve tahmini bütçe raporun yönetim bölümünde açıklanır.</p></div>
+          </article>
+        </div>
+        <div class="technical-grid">
+          <article class="technical-card">
+            <span class="technical-icon">M</span>
+            <div><h3>Mekanik</h3><p>Gövde, kanatlar, burun konisi, taşıyıcı yapılar ve mekanik montaj sistemleri.</p></div>
+          </article>
+          <article class="technical-card">
+            <span class="technical-icon">E</span>
+            <div><h3>Elektronik</h3><p>Güç sistemleri, sensörler, kart tasarımları, kablolama ve donanım testleri.</p></div>
+          </article>
+          <article class="technical-card">
+            <span class="technical-icon">A</span>
+            <div><h3>Aviyonik</h3><p>Uçuş bilgisayarı, telemetri, sensör füzyonu, yazılım ve uçuş verisi işleme.</p></div>
+          </article>
+          <article class="technical-card">
+            <span class="technical-icon">Y</span>
+            <div><h3>Yazılım</h3><p>Yer istasyonu, uçuş yazılımı, veri kaydı, arayüzler ve otomasyon araçları.</p></div>
+          </article>
+          <article class="technical-card">
+            <span class="technical-icon">R</span>
+            <div><h3>Roket Motoru ve İtki</h3><p>İtki sistemi, motor entegrasyonu, basınç ve performans hesaplamaları.</p></div>
+          </article>
+          <article class="technical-card">
+            <span class="technical-icon">P</span>
+            <div><h3>Kurtarma Sistemi</h3><p>Parasut mekanizması, tetikleme sistemi, iniş güvenliği ve kurtarma testleri.</p></div>
+          </article>
+        </div>
+        <div class="team-directory">
+          <div class="team-directory-heading">
+            <div><span class="technical-eyebrow">PROJE EKİBİ</span><h3>Takım üyeleri</h3></div>
+            <span class="team-count">20 KİŞİLİK ALAN</span>
+          </div>
+          <p class="team-directory-help">Ad, görev ve fotoğraf bilgilerini doldur. Bilgiler bu tarayıcıda otomatik olarak saklanır.</p>
+          <div id="teamDirectoryGrid" class="team-directory-grid"></div>
+        </div>
+        <div class="technical-note">
+          <strong>Çalışma notu</strong>
+          <p>Teknik geliştirmeleri <b>Çalışma günlüğü</b> bölümünde tarih, başlık ve fotoğrafla kaydedebilirsin.</p>
+          <button class="main-btn small-btn" type="button" data-go="journal">Çalışma ekle <span aria-hidden="true">＋</span></button>
+        </div>
       </section>
 
       <section id="accountPage" class="page" hidden>
