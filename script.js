@@ -373,7 +373,7 @@ function navigate(page) {
     home: "Genel bakış",
     journal: "Çalışma günlüğü",
     posts: "Takım paylaşımları",
-    calendar: "Takım takvimi",
+    calendar: "Takım takvimi", technical: "Teknik bilgiler",
     account: "Hesap ayarları",
     admin: "Yönetici paneli"
   };
