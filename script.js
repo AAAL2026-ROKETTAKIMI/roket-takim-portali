@@ -4,6 +4,7 @@ const DB = {
   posts: "roket_posts",
   session: "roket_session"
 };
+const TEAM_ROLES = ["Yazılım", "Elektronik", "Mekanik", "Aviyonik", "Tasarım", "Diğer"];
 
 const $ = id => document.getElementById(id);
 
@@ -55,10 +56,11 @@ function showApp() {
   $("accountAvatar").textContent = initial;
   $("accountDisplayName").textContent = currentUser.name;
   $("accountUsername").textContent = "@" + currentUser.username;
+  $("accountRole").textContent = currentUser.teamRole || "Görev belirtilmemiş";
   $("profileName").value = currentUser.name;
   $("sideRole").textContent = currentUser.username === "admin"
     ? "Yönetici"
-    : "Takım üyesi";
+    : currentUser.teamRole || "Takım üyesi";
   updateRole();
 
   $("workDate").value = new Date().toLocaleDateString("en-CA");
@@ -101,6 +103,7 @@ $("registerForm").addEventListener("submit", async e => {
   e.preventDefault();
 
   const name = $("registerName").value.trim();
+  const teamRole = $("registerRole").value;
   const username = cleanUsername($("registerUsername").value);
   const password = $("registerPassword").value;
   const passwordConfirm = $("registerPasswordConfirm").value;
@@ -110,6 +113,11 @@ $("registerForm").addEventListener("submit", async e => {
   if (!/^[a-z0-9_]{3,20}$/.test(username)) {
     $("authMessage").textContent =
       "Kullanıcı adı 3-20 karakter olmalı; harf, rakam ve _ kullan.";
+    return;
+  }
+
+  if (!TEAM_ROLES.includes(teamRole)) {
+    $("authMessage").textContent = "Lütfen takımdaki görev alanını seç.";
     return;
   }
 
@@ -136,6 +144,7 @@ $("registerForm").addEventListener("submit", async e => {
   users.push({
     id: crypto.randomUUID(),
     name,
+    teamRole,
     username,
     salt,
     passwordHash
@@ -741,7 +750,8 @@ function renderAdmin() {
     row.className = "member-row";
 
     const name = document.createElement("span");
-    name.textContent = user.name + " (@" + user.username + ")";
+    name.textContent = user.name + " (@" + user.username + ") · " +
+      (user.teamRole || "Görev belirtilmemiş");
 
     row.appendChild(name);
 

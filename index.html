@@ -73,6 +73,18 @@
             <input id="registerName" autocomplete="name" required maxlength="60" placeholder="Adın ve soyadın">
           </div>
           <div class="field">
+            <label for="registerRole">Takımdaki görev alanın</label>
+            <select id="registerRole" required>
+              <option value="">Görev alanı seç</option>
+              <option value="Yazılım">Yazılım</option>
+              <option value="Elektronik">Elektronik</option>
+              <option value="Mekanik">Mekanik</option>
+              <option value="Aviyonik">Aviyonik</option>
+              <option value="Tasarım">Tasarım</option>
+              <option value="Diğer">Diğer</option>
+            </select>
+          </div>
+          <div class="field">
             <label for="registerUsername">Kullanıcı adı</label>
             <input id="registerUsername" autocomplete="username" required minlength="3" maxlength="20" placeholder="Örn. roket_uyesi">
             <small>3–20 karakter; küçük harf, rakam ve alt çizgi kullan.</small>
@@ -216,7 +228,7 @@
       <section id="accountPage" class="page" hidden>
         <div class="section-heading"><div><h2>Hesap ayarları</h2><p>Profil bilgilerini ve şifreni buradan güncelle.</p></div></div>
         <div class="account-card">
-          <div class="account-card-heading"><div class="avatar account-avatar" id="accountAvatar">R</div><div><h3 id="accountDisplayName">Üye hesabı</h3><p id="accountUsername">@kullanici</p></div></div>
+          <div class="account-card-heading"><div class="avatar account-avatar" id="accountAvatar">R</div><div><h3 id="accountDisplayName">Üye hesabı</h3><p id="accountUsername">@kullanici</p><p id="accountRole">Görev belirtilmemiş</p></div></div>
           <form id="profileForm">
             <div class="field"><label for="profileName">Ad soyad</label><input id="profileName" autocomplete="name" required maxlength="60"></div>
             <div class="field"><label for="currentPassword">Mevcut şifre</label><div class="password-wrap"><input id="currentPassword" type="password" autocomplete="current-password" required placeholder="Değişiklikleri doğrulamak için"><button class="password-toggle" type="button" data-password-toggle="currentPassword" aria-label="Şifreyi göster">Göster</button></div><small>Profilini kaydetmek için mevcut şifreni doğrula.</small></div>
