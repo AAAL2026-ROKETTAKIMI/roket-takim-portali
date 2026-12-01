@@ -6,8 +6,14 @@ create table if not exists public.profiles (
   name text not null,
   team_role text not null check (team_role in ('Yazılım', 'Elektronik', 'Mekanik', 'Aviyonik', 'Tasarım', 'Diğer')),
   is_admin boolean not null default false,
+  is_approved boolean not null default false,
   created_at timestamptz not null default now()
 );
+
+alter table public.profiles
+  add column if not exists is_approved boolean not null default true;
+alter table public.profiles
+  alter column is_approved set default false;
 
 create table if not exists public.posts (
   id uuid primary key default gen_random_uuid(),
@@ -60,8 +66,43 @@ set search_path = ''
 as $$
   select exists (
     select 1 from public.profiles
-    where id = (select auth.uid()) and is_admin
+    where id = (select auth.uid()) and is_admin and is_approved
   );
+$$;
+
+create or replace function public.is_team_approved()
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select exists (
+    select 1 from public.profiles
+    where id = (select auth.uid()) and is_approved
+  );
+$$;
+
+create or replace function public.approve_team_member(target_user_id uuid)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if not public.is_team_admin() then
+    raise exception 'Yönetici yetkisi gerekli.';
+  end if;
+  if target_user_id = (select auth.uid()) then
+    raise exception 'Kendi hesabınızı bu panelden onaylayamazsınız.';
+  end if;
+  update public.profiles
+  set is_approved = true
+  where id = target_user_id and not is_admin and not is_approved;
+  if not found then
+    raise exception 'Onay bekleyen hesap bulunamadı.';
+  end if;
+end;
 $$;
 
 create or replace function public.admin_delete_member(target_user_id uuid)
@@ -83,6 +124,10 @@ $$;
 
 revoke all on function public.is_team_admin() from public;
 grant execute on function public.is_team_admin() to authenticated;
+revoke all on function public.is_team_approved() from public;
+grant execute on function public.is_team_approved() to authenticated;
+revoke all on function public.approve_team_member(uuid) from public;
+grant execute on function public.approve_team_member(uuid) to authenticated;
 revoke all on function public.admin_delete_member(uuid) from public;
 grant execute on function public.admin_delete_member(uuid) to authenticated;
 
@@ -100,7 +145,12 @@ grant select, insert, update, delete on public.attendance to authenticated;
 
 drop policy if exists "Team members can read profiles" on public.profiles;
 create policy "Team members can read profiles"
-  on public.profiles for select to authenticated using (true);
+  on public.profiles for select to authenticated
+  using (
+    id = (select auth.uid())
+    or public.is_team_admin()
+    or (is_approved and public.is_team_approved())
+  );
 
 drop policy if exists "Members can update own profile" on public.profiles;
 create policy "Members can update own profile"
@@ -110,43 +160,51 @@ create policy "Members can update own profile"
 
 drop policy if exists "Team members can read posts" on public.posts;
 create policy "Team members can read posts"
-  on public.posts for select to authenticated using (true);
+  on public.posts for select to authenticated
+  using (public.is_team_approved());
 
 drop policy if exists "Members can create own posts" on public.posts;
 create policy "Members can create own posts"
   on public.posts for insert to authenticated
-  with check (user_id = (select auth.uid()));
+  with check (user_id = (select auth.uid()) and public.is_team_approved());
 
 drop policy if exists "Members can update own posts" on public.posts;
 create policy "Members can update own posts"
   on public.posts for update to authenticated
-  using (user_id = (select auth.uid()))
-  with check (user_id = (select auth.uid()));
+  using (user_id = (select auth.uid()) and public.is_team_approved())
+  with check (user_id = (select auth.uid()) and public.is_team_approved());
 
 drop policy if exists "Members or admins can delete posts" on public.posts;
 create policy "Members or admins can delete posts"
   on public.posts for delete to authenticated
-  using (user_id = (select auth.uid()) or public.is_team_admin());
+  using (
+    public.is_team_approved()
+    and (user_id = (select auth.uid()) or public.is_team_admin())
+  );
 
 drop policy if exists "Team members can read attendance" on public.attendance;
 create policy "Team members can read attendance"
-  on public.attendance for select to authenticated using (true);
+  on public.attendance for select to authenticated
+  using (public.is_team_approved());
 
 drop policy if exists "Members can create own attendance" on public.attendance;
 create policy "Members can create own attendance"
   on public.attendance for insert to authenticated
-  with check (user_id = (select auth.uid()));
+  with check (user_id = (select auth.uid()) and public.is_team_approved());
 
 drop policy if exists "Members can update own attendance" on public.attendance;
 create policy "Members can update own attendance"
   on public.attendance for update to authenticated
-  using (user_id = (select auth.uid()))
-  with check (user_id = (select auth.uid()));
+  using (user_id = (select auth.uid()) and public.is_team_approved())
+  with check (user_id = (select auth.uid()) and public.is_team_approved());
 
 drop policy if exists "Members or admins can delete attendance" on public.attendance;
 create policy "Members or admins can delete attendance"
   on public.attendance for delete to authenticated
-  using (user_id = (select auth.uid()) or public.is_team_admin());
+  using (
+    public.is_team_approved()
+    and (user_id = (select auth.uid()) or public.is_team_admin())
+  );
 
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values (
@@ -172,6 +230,7 @@ create policy "Members can upload own team images"
   with check (
     bucket_id = 'team-images'
     and (storage.foldername(name))[1] = (select auth.uid())::text
+    and public.is_team_approved()
   );
 
 drop policy if exists "Members or admins can delete team images" on storage.objects;
@@ -183,9 +242,10 @@ create policy "Members or admins can delete team images"
       (storage.foldername(name))[1] = (select auth.uid())::text
       or public.is_team_admin()
     )
+    and public.is_team_approved()
   );
 
 -- Grants admin access only to the existing account; it does not trust public signup metadata.
 update public.profiles
-set is_admin = true
+set is_admin = true, is_approved = true
 where username = 'bayramyesilbas';

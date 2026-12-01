@@ -181,7 +181,10 @@ input::placeholder, textarea::placeholder { color: #a39780; }
 .admin-card h3 { margin: 0 0 10px; font-size: 13px; }
 .member-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 0; border-bottom: 1px solid var(--line); }
 .member-row span { font-size: 11px; }
-.admin-delete { padding: 7px 9px; border: 0; border-radius: 7px; color: var(--red); background: #fff2f3; font-size: 9px; }
+.admin-delete, .admin-approve { padding: 7px 11px; border: 0; border-radius: 7px; font-size: 9px; font-weight: 750; }
+.admin-delete { color: var(--red); background: #fff2f3; }
+.admin-approve { color: #fffdf8; background: var(--blue); }
+.admin-approve:hover { background: var(--blue-dark); }
 
 .account-card { max-width: 650px; padding: 25px; }
 .account-card-heading { display: flex; align-items: center; gap: 13px; margin-bottom: 23px; padding-bottom: 20px; border-bottom: 1px solid var(--line); }

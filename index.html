@@ -109,7 +109,7 @@
         </form>
 
         <p id="authMessage" class="message" role="status" aria-live="polite"></p>
-        <p class="auth-note"><span class="lock-icon">◇</span> Hesabın ve takım verilerin ortak alanda saklanır.</p>
+        <p class="auth-note"><span class="lock-icon">◇</span> Yeni hesaplar yönetici onayından sonra açılır.</p>
       </div>
     </main>
   </div>
@@ -248,6 +248,11 @@
           <div class="stat-card"><span>Üye sayısı</span><strong id="adminMembers">0</strong></div>
           <div class="stat-card"><span>Katılım kaydı</span><strong id="adminAttendance">0</strong></div>
           <div class="stat-card"><span>Çalışma paylaşımı</span><strong id="adminPosts">0</strong></div>
+        </div>
+        <div class="admin-card">
+          <h3>Onay bekleyen hesaplar</h3>
+          <div id="pendingMembers"></div>
+          <p id="noPendingMembers" class="empty" hidden>Onay bekleyen yeni hesap yok.</p>
         </div>
         <div class="admin-card"><h3>Takım üyeleri</h3><div id="memberList"></div></div>
         <div class="admin-card"><h3>Son katılımlar</h3><div id="adminAttendanceList"></div></div>

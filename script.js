@@ -26,6 +26,7 @@ function showAuthMessage(text, success = false) {
 function errorText(error) {
   const message = error && error.message ? error.message : String(error || "Bilinmeyen hata");
   if (/invalid login credentials/i.test(message)) return "E-posta veya şifre hatalı.";
+  if (/email not confirmed/i.test(message)) return "Önce e-posta adresindeki doğrulama bağlantısına tıkla.";
   if (/user already registered/i.test(message)) return "Bu e-posta adresiyle zaten hesap oluşturulmuş.";
   if (/duplicate key|unique constraint/i.test(message) && /username|profiles/i.test(message)) {
     return "Bu kullanıcı adı zaten kullanılıyor.";
@@ -58,6 +59,7 @@ function profileFromRow(row, email) {
     username: row.username,
     teamRole: row.team_role,
     isAdmin: row.is_admin,
+    isApproved: row.is_approved,
     email
   };
 }
@@ -114,6 +116,13 @@ async function openUserSession(authUser) {
     .single();
 
   if (error) throw error;
+
+  if (!data.is_approved) {
+    currentUser = null;
+    const { error: signOutError } = await supabaseClient.auth.signOut();
+    if (signOutError) throw signOutError;
+    throw new Error("Hesabın yönetici onayı bekliyor. Onaydan sonra tekrar giriş yapabilirsin.");
+  }
 
   currentUser = profileFromRow(data, authUser.email);
   try {
@@ -224,7 +233,7 @@ $("registerForm").addEventListener("submit", async event => {
     }
     setAuthTab("login");
     $("loginEmail").value = email;
-    showAuthMessage("Hesap oluşturuldu. Giriş yapmadan önce e-posta adresindeki doğrulama bağlantısına tıkla.", true);
+    showAuthMessage("Hesabın oluşturuldu. E-postanı doğrula; yönetici onayından sonra giriş yapabilirsin.", true);
   } catch (error) {
     showAuthMessage(errorText(error));
   } finally {
@@ -556,7 +565,7 @@ function render() {
   const days = new Set(shared.posts.map(post => post.date));
   $("totalPosts").textContent = shared.posts.length;
   $("totalDays").textContent = days.size;
-  $("totalMembers").textContent = shared.profiles.length;
+  $("totalMembers").textContent = shared.profiles.filter(profile => profile.isApproved).length;
   renderPosts($("homePosts"));
   renderPosts($("allPosts"), true);
 }
@@ -707,14 +716,50 @@ async function deleteMember(user) {
   }
 }
 
+async function approveMember(user, button) {
+  if (!isAdmin() || user.isApproved || user.isAdmin) return;
+  button.disabled = true;
+  try {
+    const { error } = await supabaseClient.rpc("approve_team_member", {
+      target_user_id: user.id
+    });
+    if (error) throw error;
+    await loadSharedData();
+    render();
+    renderAdmin();
+  } catch (error) {
+    alert(errorText(error));
+    button.disabled = false;
+  }
+}
+
 function renderAdmin() {
   if (!isAdmin()) return;
-  $("adminMembers").textContent = shared.profiles.length;
+  const approvedProfiles = shared.profiles.filter(user => user.isApproved);
+  const pendingProfiles = shared.profiles.filter(user => !user.isApproved);
+  $("adminMembers").textContent = approvedProfiles.length;
   $("adminAttendance").textContent = shared.attendance.length;
   $("adminPosts").textContent = shared.posts.length;
+
+  const pendingList = $("pendingMembers");
+  pendingList.replaceChildren();
+  $("noPendingMembers").hidden = pendingProfiles.length !== 0;
+  pendingProfiles.forEach(user => {
+    const row = document.createElement("div");
+    row.className = "member-row";
+    const name = document.createElement("span");
+    name.textContent = `${user.name} (@${user.username}) · ${user.teamRole}`;
+    const button = document.createElement("button");
+    button.className = "admin-approve";
+    button.textContent = "Onayla";
+    button.onclick = () => approveMember(user, button);
+    row.append(name, button);
+    pendingList.appendChild(row);
+  });
+
   const memberList = $("memberList");
   memberList.replaceChildren();
-  shared.profiles.forEach(user => {
+  approvedProfiles.forEach(user => {
     const row = document.createElement("div");
     row.className = "member-row";
     const name = document.createElement("span");
