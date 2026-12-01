@@ -363,7 +363,7 @@ $("profileForm").addEventListener("submit", async event => {
 });
 
 function navigate(page) {
-  const pages = ["home", "journal", "posts", "calendar", "account", "admin"];
+  const pages = ["home", "journal", "posts", "calendar", "technical", "account", "admin"];
   if (!pages.includes(page) || (page === "admin" && !isAdmin())) return;
   pages.forEach(item => { $(item + "Page").hidden = item !== page; });
   document.querySelectorAll(".side-link").forEach(button => {
