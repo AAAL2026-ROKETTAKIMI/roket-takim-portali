@@ -680,7 +680,7 @@ function createPostCard(post) {
   const author = document.createElement("span");
   author.textContent = "👤 " + post.author;
   footer.appendChild(author);
-  if (currentUser && currentUser.id === post.userId) {
+  if (currentUser && (currentUser.id === post.userId || isAdmin())) {
     const deleteButton = document.createElement("button");
     deleteButton.className = "delete-btn";
     deleteButton.textContent = "Sil";
@@ -845,8 +845,8 @@ async function deleteTeamDirectoryMember(id) {
 
 async function deletePost(id) {
   const post = shared.posts.find(item => item.id === id);
-  if (!post || post.userId !== currentUser.id) return;
-  if (!confirm("Bu çalışmayı silmek istiyor musun?")) return;
+  if (!post || !currentUser || (post.userId !== currentUser.id && !isAdmin())) return;
+  if (!confirm(`“${post.title}” başlıklı paylaşım silinsin mi?`)) return;
   const { error } = await supabaseClient.from("posts").delete().eq("id", id);
   if (error) {
     alert(errorText(error));
