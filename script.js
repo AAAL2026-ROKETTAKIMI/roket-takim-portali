@@ -675,11 +675,17 @@ function createPostCard(post) {
   const card = document.createElement("article");
   card.className = "post-card";
   if (post.image) {
+    const imageButton = document.createElement("button");
+    imageButton.className = "image-viewer-trigger";
+    imageButton.type = "button";
+    imageButton.setAttribute("aria-label", `Çalışmanın fotoğrafını büyüt: ${post.title}`);
     const image = document.createElement("img");
     image.className = "post-image";
     image.src = post.image;
-    image.alt = "Çalışma fotoğrafı";
-    card.appendChild(image);
+    image.alt = `Çalışma fotoğrafı: ${post.title}`;
+    imageButton.appendChild(image);
+    imageButton.onclick = () => openImageViewer(post.image, post.title);
+    card.appendChild(imageButton);
   }
 
   const body = document.createElement("div");
@@ -707,6 +713,18 @@ function createPostCard(post) {
   card.appendChild(body);
   return card;
 }
+
+function openImageViewer(src, caption) {
+  $("imageViewerImage").src = src;
+  $("imageViewerImage").alt = caption;
+  $("imageViewerCaption").textContent = caption;
+  $("imageViewer").showModal();
+}
+
+$("imageViewerClose").onclick = () => $("imageViewer").close();
+$("imageViewer").addEventListener("click", event => {
+  if (event.target === $("imageViewer")) $("imageViewer").close();
+});
 
 function renderPosts(container, applyFilters = false) {
   let posts = shared.posts;
