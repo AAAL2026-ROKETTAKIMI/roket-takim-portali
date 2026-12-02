@@ -1,7 +1,5 @@
 const TEAM_ROLES = ["Yazılım", "Elektronik", "Mekanik", "Aviyonik", "Tasarım", "Diğer"];
 const IMAGE_BUCKET = "team-images";
-const REGISTER_COOLDOWN_MS = 60 * 1000;
-const REGISTER_COOLDOWN_KEY = "roket-register-last-attempt";
 const $ = id => document.getElementById(id);
 
 const supabaseClient = window.supabase && window.ROKET_SUPABASE_URL && window.ROKET_SUPABASE_KEY
@@ -32,8 +30,11 @@ function errorText(error) {
   if (/invalid login credentials/i.test(message)) return "E-posta veya şifre hatalı.";
   if (/email not confirmed/i.test(message)) return "Önce e-posta adresindeki doğrulama bağlantısına tıkla.";
   if (/user already registered/i.test(message)) return "Bu e-posta adresiyle zaten hesap oluşturulmuş.";
-  if (/email rate limit exceeded|over_email_send_rate_limit|too many requests|rate.?limit/i.test(message)) {
-    return "Çok sık hesap oluşturma isteği gönderildi. Yeni e-posta için yaklaşık 60 saniye bekleyip tekrar dene.";
+  if (/email rate limit exceeded|over_email_send_rate_limit/i.test(message)) {
+    return "Supabase'in e-posta gönderim sınırına ulaşıldı. Bir süre sonra tekrar dene. Kalıcı çözüm için Supabase Dashboard > Authentication > SMTP Settings bölümünde kendi SMTP sağlayıcını yapılandır.";
+  }
+  if (/too many requests|rate.?limit/i.test(message)) {
+    return "Çok fazla istek gönderildi. Bir süre bekleyip tekrar dene.";
   }
   if (/duplicate key|unique constraint/i.test(message) && /username|profiles/i.test(message)) {
     return "Bu kullanıcı adı zaten kullanılıyor.";
@@ -53,22 +54,6 @@ function cleanUsername(value) {
 
 function isAdmin() {
   return Boolean(currentUser && currentUser.isAdmin);
-}
-
-function getRegisterCooldownTimestamp() {
-  try {
-    return Number(localStorage.getItem(REGISTER_COOLDOWN_KEY) || 0);
-  } catch {
-    return 0;
-  }
-}
-
-function setRegisterCooldownTimestamp(value) {
-  try {
-    localStorage.setItem(REGISTER_COOLDOWN_KEY, String(value));
-  } catch {
-    // The server-side Supabase limit still protects the signup endpoint.
-  }
 }
 
 function updateRole() {
@@ -270,14 +255,6 @@ $("registerForm").addEventListener("submit", async event => {
     showAuthMessage("Şifreler birbiriyle eşleşmiyor.");
     return;
   }
-
-  const lastAttempt = getRegisterCooldownTimestamp();
-  const remainingMs = lastAttempt + REGISTER_COOLDOWN_MS - Date.now();
-  if (remainingMs > 0) {
-    showAuthMessage(`Yeni hesap oluşturma isteği için ${Math.ceil(remainingMs / 1000)} saniye bekle.`);
-    return;
-  }
-  setRegisterCooldownTimestamp(Date.now());
 
   const submit = $("registerForm").querySelector('[type="submit"]');
   submit.disabled = true;
