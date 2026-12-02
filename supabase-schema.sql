@@ -38,9 +38,13 @@ create table if not exists public.team_directory (
   id uuid primary key default gen_random_uuid(),
   name text not null check (char_length(name) between 1 and 60),
   team_role text not null check (team_role in ('Yazılım', 'Elektronik', 'Mekanik', 'Aviyonik', 'Tasarım', 'Diğer')),
+  pr_roles text[] not null default '{}'::text[],
   image_path text,
   created_at timestamptz not null default now()
 );
+
+alter table public.team_directory
+  add column if not exists pr_roles text[] not null default '{}'::text[];
 
 create or replace function public.handle_new_user()
 returns trigger

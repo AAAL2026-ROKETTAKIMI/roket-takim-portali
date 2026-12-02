@@ -1,5 +1,7 @@
 const TEAM_ROLES = ["Yazılım", "Elektronik", "Mekanik", "Aviyonik", "Tasarım", "Diğer"];
 const IMAGE_BUCKET = "team-images";
+const REGISTER_COOLDOWN_MS = 60 * 1000;
+const REGISTER_COOLDOWN_KEY = "roket-register-last-attempt";
 const $ = id => document.getElementById(id);
 
 const supabaseClient = window.supabase && window.ROKET_SUPABASE_URL && window.ROKET_SUPABASE_KEY
@@ -30,6 +32,9 @@ function errorText(error) {
   if (/invalid login credentials/i.test(message)) return "E-posta veya şifre hatalı.";
   if (/email not confirmed/i.test(message)) return "Önce e-posta adresindeki doğrulama bağlantısına tıkla.";
   if (/user already registered/i.test(message)) return "Bu e-posta adresiyle zaten hesap oluşturulmuş.";
+  if (/email rate limit exceeded|over_email_send_rate_limit|too many requests|rate.?limit/i.test(message)) {
+    return "Çok sık hesap oluşturma isteği gönderildi. Yeni e-posta için yaklaşık 60 saniye bekleyip tekrar dene.";
+  }
   if (/duplicate key|unique constraint/i.test(message) && /username|profiles/i.test(message)) {
     return "Bu kullanıcı adı zaten kullanılıyor.";
   }
@@ -48,6 +53,22 @@ function cleanUsername(value) {
 
 function isAdmin() {
   return Boolean(currentUser && currentUser.isAdmin);
+}
+
+function getRegisterCooldownTimestamp() {
+  try {
+    return Number(localStorage.getItem(REGISTER_COOLDOWN_KEY) || 0);
+  } catch {
+    return 0;
+  }
+}
+
+function setRegisterCooldownTimestamp(value) {
+  try {
+    localStorage.setItem(REGISTER_COOLDOWN_KEY, String(value));
+  } catch {
+    // The server-side Supabase limit still protects the signup endpoint.
+  }
 }
 
 function updateRole() {
@@ -101,6 +122,7 @@ function mapTeamDirectoryMember(row) {
     id: row.id,
     name: row.name,
     teamRole: row.team_role,
+    prRoles: Array.isArray(row.pr_roles) ? row.pr_roles.filter(role => TEAM_ROLES.includes(role)) : [],
     imagePath: row.image_path,
     image: row.image_path
       ? supabaseClient.storage.from(IMAGE_BUCKET).getPublicUrl(row.image_path).data.publicUrl
@@ -248,6 +270,14 @@ $("registerForm").addEventListener("submit", async event => {
     showAuthMessage("Şifreler birbiriyle eşleşmiyor.");
     return;
   }
+
+  const lastAttempt = getRegisterCooldownTimestamp();
+  const remainingMs = lastAttempt + REGISTER_COOLDOWN_MS - Date.now();
+  if (remainingMs > 0) {
+    showAuthMessage(`Yeni hesap oluşturma isteği için ${Math.ceil(remainingMs / 1000)} saniye bekle.`);
+    return;
+  }
+  setRegisterCooldownTimestamp(Date.now());
 
   const submit = $("registerForm").querySelector('[type="submit"]');
   submit.disabled = true;
@@ -482,6 +512,9 @@ $("teamMemberForm").addEventListener("submit", async event => {
   const existing = teamDirectoryMembers.find(member => member.id === id);
   const name = $("teamMemberName").value.trim();
   const teamRole = $("teamMemberRole").value;
+  const prRoles = [...document.querySelectorAll('input[name="teamMemberPr"]:checked')]
+    .map(input => input.value)
+    .filter(role => TEAM_ROLES.includes(role));
   const message = $("teamDirectoryMessage");
   message.style.color = "";
   message.textContent = "";
@@ -506,7 +539,7 @@ $("teamMemberForm").addEventListener("submit", async event => {
 
     const { data, error } = await supabaseClient
       .from("team_directory")
-      .upsert({ id, name, team_role: teamRole, image_path: imagePath })
+      .upsert({ id, name, team_role: teamRole, pr_roles: prRoles, image_path: imagePath })
       .select("*")
       .single();
     if (error) throw error;
@@ -727,6 +760,12 @@ function renderTeamDirectory() {
     role.className = "team-member-role";
     role.textContent = member.teamRole;
     body.append(name, role);
+    if (member.prRoles.length) {
+      const pr = document.createElement("div");
+      pr.className = "team-member-pr";
+      pr.textContent = `PR: ${member.prRoles.join(", ")}`;
+      body.appendChild(pr);
+    }
 
     if (isAdmin()) {
       const actions = document.createElement("div");
@@ -764,6 +803,7 @@ function setTeamDirectoryTab(tab) {
 function resetTeamMemberForm() {
   $("teamMemberForm").reset();
   $("teamMemberId").value = "";
+  document.querySelectorAll('input[name="teamMemberPr"]').forEach(input => { input.checked = false; });
   $("teamMemberPhotoPreview").src = "";
   $("teamMemberPhotoPreview").hidden = true;
   $("teamMemberSubmit").textContent = "Kişiyi ekle";
@@ -782,6 +822,9 @@ function editTeamDirectoryMember(id) {
   $("teamMemberId").value = member.id;
   $("teamMemberName").value = member.name;
   $("teamMemberRole").value = member.teamRole;
+  document.querySelectorAll('input[name="teamMemberPr"]').forEach(input => {
+    input.checked = member.prRoles.includes(input.value);
+  });
   $("teamMemberFormTitle").textContent = "Kişi bilgilerini düzenle";
   $("teamMemberSubmit").textContent = "Değişiklikleri kaydet";
   $("teamMemberCancel").hidden = false;
@@ -1005,6 +1048,24 @@ async function approveMember(user, button) {
   }
 }
 
+async function rejectMember(user, button) {
+  if (!isAdmin() || user.isApproved || user.isAdmin) return;
+  if (!confirm(`${user.name} adlı hesabı reddedip silmek istiyor musun?`)) return;
+  button.disabled = true;
+  try {
+    const { error } = await supabaseClient.rpc("admin_delete_member", {
+      target_user_id: user.id
+    });
+    if (error) throw error;
+    await loadSharedData();
+    render();
+    renderAdmin();
+  } catch (error) {
+    alert(errorText(error));
+    button.disabled = false;
+  }
+}
+
 function renderAdmin() {
   if (!isAdmin()) return;
   const approvedProfiles = shared.profiles.filter(user => user.isApproved);
@@ -1021,11 +1082,18 @@ function renderAdmin() {
     row.className = "member-row";
     const name = document.createElement("span");
     name.textContent = `${user.name} (@${user.username}) · ${user.teamRole}`;
-    const button = document.createElement("button");
-    button.className = "admin-approve";
-    button.textContent = "Onayla";
-    button.onclick = () => approveMember(user, button);
-    row.append(name, button);
+    const actions = document.createElement("div");
+    actions.className = "member-row-actions";
+    const approveButton = document.createElement("button");
+    approveButton.className = "admin-approve";
+    approveButton.textContent = "Onayla";
+    approveButton.onclick = () => approveMember(user, approveButton);
+    const rejectButton = document.createElement("button");
+    rejectButton.className = "admin-reject";
+    rejectButton.textContent = "Reddet";
+    rejectButton.onclick = () => rejectMember(user, rejectButton);
+    actions.append(approveButton, rejectButton);
+    row.append(name, actions);
     pendingList.appendChild(row);
   });
 
