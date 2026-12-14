@@ -22,8 +22,15 @@ create table if not exists public.posts (
   title text not null check (char_length(title) <= 100),
   description text not null check (char_length(description) <= 1500),
   image_path text,
+  presentation_path text,
+  presentation_name text,
   created_at timestamptz not null default now()
 );
+
+alter table public.posts
+  add column if not exists presentation_path text;
+alter table public.posts
+  add column if not exists presentation_name text;
 
 create table if not exists public.attendance (
   id uuid primary key default gen_random_uuid(),
@@ -247,8 +254,29 @@ values (
   'team-images',
   'team-images',
   true,
-  1048576,
+  52428800,
   array['image/jpeg', 'image/png', 'image/gif', 'image/webp']
+)
+on conflict (id) do update
+set public = excluded.public,
+    file_size_limit = excluded.file_size_limit,
+    allowed_mime_types = excluded.allowed_mime_types;
+
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values (
+  'team-files',
+  'team-files',
+  true,
+  52428800,
+  array[
+    'application/pdf',
+    'application/vnd.ms-powerpoint',
+    'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+    'application/vnd.oasis.opendocument.presentation',
+    'application/vnd.apple.keynote',
+    'application/msword',
+    'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+  ]
 )
 on conflict (id) do update
 set public = excluded.public,
@@ -274,6 +302,32 @@ create policy "Members or admins can delete team images"
   on storage.objects for delete to authenticated
   using (
     bucket_id = 'team-images'
+    and (
+      (storage.foldername(name))[1] = (select auth.uid())::text
+      or public.is_team_admin()
+    )
+    and public.is_team_approved()
+  );
+
+drop policy if exists "Team files are public" on storage.objects;
+create policy "Team files are public"
+  on storage.objects for select to public
+  using (bucket_id = 'team-files');
+
+drop policy if exists "Members can upload own team files" on storage.objects;
+create policy "Members can upload own team files"
+  on storage.objects for insert to authenticated
+  with check (
+    bucket_id = 'team-files'
+    and (storage.foldername(name))[1] = (select auth.uid())::text
+    and public.is_team_approved()
+  );
+
+drop policy if exists "Members or admins can delete team files" on storage.objects;
+create policy "Members or admins can delete team files"
+  on storage.objects for delete to authenticated
+  using (
+    bucket_id = 'team-files'
     and (
       (storage.foldername(name))[1] = (select auth.uid())::text
       or public.is_team_admin()

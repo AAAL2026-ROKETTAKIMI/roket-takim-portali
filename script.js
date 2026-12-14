@@ -8,6 +8,8 @@ const supabaseClient = window.supabase && window.ROKET_SUPABASE_URL && window.RO
 
 let currentUser = null;
 let selectedImageFile = null;
+let imagePreviewUrl = "";
+let selectedPresentationFile = null;
 let shared = { profiles: [], posts: [], attendance: [] };
 let teamDirectoryMembers = [];
 let selectedTeamMemberPhoto = null;
@@ -39,8 +41,17 @@ function errorText(error) {
   if (/duplicate key|unique constraint/i.test(message) && /username|profiles/i.test(message)) {
     return "Bu kullanıcı adı zaten kullanılıyor.";
   }
+  if (/column .*presentation_(path|name).* does not exist|could not find the .*presentation_(path|name)/i.test(message)) {
+    return "Sunum alanları veritabanında bulunamadı. Güncel supabase-schema.sql dosyasını Supabase SQL Editor'da çalıştır.";
+  }
   if (/relation .* does not exist|could not find the table|schema cache/i.test(message)) {
     return "Veritabanı tabloları henüz kurulmamış. supabase-schema.sql dosyasını Supabase SQL Editor'da çalıştır.";
+  }
+  if (/bucket not found|bucket .* not found/i.test(message)) {
+    return "Dosya depolama alanı kurulmamış. Güncel supabase-schema.sql dosyasını Supabase SQL Editor'da çalıştır.";
+  }
+  if (/file size|payload too large|entity too large|maximum allowed size|exceeded the maximum/i.test(message)) {
+    return "Dosya boyutu Supabase proje sınırını aşıyor. Supabase Storage ayarlarında proje ve bucket yükleme sınırlarını kontrol et.";
   }
   if (/failed to fetch|network/i.test(message)) {
     return "Sunucuya bağlanılamadı. İnternet ve Supabase proje ayarlarını kontrol et.";
@@ -77,6 +88,11 @@ function mapPost(row) {
   const image = row.image_path
     ? supabaseClient.storage.from(IMAGE_BUCKET).getPublicUrl(row.image_path).data.publicUrl
     : "";
+  const presentation = row.presentation_path
+    ? supabaseClient.storage.from("team-files").getPublicUrl(row.presentation_path, {
+      download: row.presentation_name || true
+    }).data.publicUrl
+    : "";
   return {
     id: row.id,
     userId: row.user_id,
@@ -86,6 +102,9 @@ function mapPost(row) {
     description: row.description,
     image,
     imagePath: row.image_path,
+    presentation,
+    presentationPath: row.presentation_path,
+    presentationName: row.presentation_name || "",
     createdAt: row.created_at
   };
 }
@@ -467,8 +486,8 @@ $("teamMemberPhoto").addEventListener("change", event => {
     event.target.value = "";
     return;
   }
-  if (file.size > 1024 * 1024) {
-    $("teamDirectoryMessage").textContent = "Fotoğraf en fazla 1 MB olabilir.";
+  if (file.size > 50 * 1024 * 1024) {
+    $("teamDirectoryMessage").textContent = "Fotoğraf en fazla 50 MB olabilir.";
     event.target.value = "";
     return;
   }
@@ -550,7 +569,10 @@ $("teamMemberForm").addEventListener("submit", async event => {
 $("workImage").addEventListener("change", event => {
   const file = event.target.files[0];
   selectedImageFile = null;
+  if (imagePreviewUrl) URL.revokeObjectURL(imagePreviewUrl);
+  imagePreviewUrl = "";
   $("imagePreview").hidden = true;
+  $("imagePreview").removeAttribute("src");
   if (!file) return;
   const allowedTypes = ["image/jpeg", "image/png", "image/gif", "image/webp"];
   if (!allowedTypes.includes(file.type)) {
@@ -558,27 +580,68 @@ $("workImage").addEventListener("change", event => {
     event.target.value = "";
     return;
   }
-  if (file.size > 1024 * 1024) {
-    alert("Fotoğraf en fazla 1 MB olabilir.");
+  if (file.size > 50 * 1024 * 1024) {
+    alert("Fotoğraf en fazla 50 MB olabilir.");
     event.target.value = "";
     return;
   }
   selectedImageFile = file;
-  const reader = new FileReader();
-  reader.onload = () => {
-    $("imagePreview").src = reader.result;
-    $("imagePreview").hidden = false;
-  };
-  reader.readAsDataURL(file);
+  imagePreviewUrl = URL.createObjectURL(file);
+  $("imagePreview").src = imagePreviewUrl;
+  $("imagePreview").hidden = false;
+});
+
+$("workPresentation").addEventListener("change", event => {
+  const file = event.target.files[0];
+  selectedPresentationFile = null;
+  if (!file) return;
+  const allowedTypes = [
+    "application/pdf",
+    "application/vnd.ms-powerpoint",
+    "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+    "application/vnd.oasis.opendocument.presentation",
+    "application/vnd.apple.keynote",
+    "application/msword",
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+  ];
+  const allowedExtensions = ["pdf", "ppt", "pptx", "odp", "key", "doc", "docx"];
+  const extension = file.name.split(".").pop().toLocaleLowerCase("tr");
+  if (!allowedTypes.includes(file.type) && !allowedExtensions.includes(extension)) {
+    alert("PDF, PPT, PPTX, ODP, KEY, DOC veya DOCX biçiminde bir dosya seç.");
+    event.target.value = "";
+    return;
+  }
+  if (file.size > 50 * 1024 * 1024) {
+    alert("Dosya en fazla 50 MB olabilir.");
+    event.target.value = "";
+    return;
+  }
+  selectedPresentationFile = file;
 });
 
 function extensionFor(file) {
-  return {
+  const knownExtensions = {
     "image/jpeg": "jpg",
     "image/png": "png",
     "image/gif": "gif",
     "image/webp": "webp"
-  }[file.type];
+  };
+  if (knownExtensions[file.type]) return knownExtensions[file.type];
+  const nameParts = file.name.split(".");
+  return nameParts.length > 1 ? nameParts.pop().replace(/[^a-z0-9]/gi, "").toLocaleLowerCase("tr") : "dosya";
+}
+
+function presentationContentType(file) {
+  const types = {
+    pdf: "application/pdf",
+    ppt: "application/vnd.ms-powerpoint",
+    pptx: "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+    odp: "application/vnd.oasis.opendocument.presentation",
+    key: "application/vnd.apple.keynote",
+    doc: "application/msword",
+    docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+  };
+  return types[extensionFor(file)] || file.type || "application/octet-stream";
 }
 
 $("postForm").addEventListener("submit", async event => {
@@ -595,6 +658,7 @@ $("postForm").addEventListener("submit", async event => {
 
   const submit = $("postForm").querySelector('[type="submit"]');
   let imagePath = null;
+  let presentationPath = null;
   submit.disabled = true;
   try {
     const id = crypto.randomUUID();
@@ -603,6 +667,13 @@ $("postForm").addEventListener("submit", async event => {
       const { error: uploadError } = await supabaseClient.storage
         .from(IMAGE_BUCKET)
         .upload(imagePath, selectedImageFile, { contentType: selectedImageFile.type });
+      if (uploadError) throw uploadError;
+    }
+    if (selectedPresentationFile) {
+      presentationPath = `${currentUser.id}/${id}.${extensionFor(selectedPresentationFile)}`;
+      const { error: uploadError } = await supabaseClient.storage
+        .from("team-files")
+        .upload(presentationPath, selectedPresentationFile, { contentType: presentationContentType(selectedPresentationFile) });
       if (uploadError) throw uploadError;
     }
 
@@ -614,7 +685,9 @@ $("postForm").addEventListener("submit", async event => {
         date,
         title,
         description,
-        image_path: imagePath
+        image_path: imagePath,
+        presentation_path: presentationPath,
+        presentation_name: selectedPresentationFile ? selectedPresentationFile.name : null
       })
       .select("*")
       .single();
@@ -624,7 +697,11 @@ $("postForm").addEventListener("submit", async event => {
     $("postForm").reset();
     $("workDate").value = new Date().toLocaleDateString("en-CA");
     $("imagePreview").hidden = true;
+    if (imagePreviewUrl) URL.revokeObjectURL(imagePreviewUrl);
+    imagePreviewUrl = "";
+    $("imagePreview").removeAttribute("src");
     selectedImageFile = null;
+    selectedPresentationFile = null;
     $("postMessage").style.color = "#23896c";
     $("postMessage").textContent = "Çalışman takımla paylaşıldı.";
     render();
@@ -632,6 +709,10 @@ $("postForm").addEventListener("submit", async event => {
     if (imagePath) {
       const { error: cleanupError } = await supabaseClient.storage.from(IMAGE_BUCKET).remove([imagePath]);
       if (cleanupError) console.error("Yüklenen görsel temizlenemedi:", cleanupError);
+    }
+    if (presentationPath) {
+      const { error: cleanupError } = await supabaseClient.storage.from("team-files").remove([presentationPath]);
+      if (cleanupError) console.error("Yüklenen dosya temizlenemedi:", cleanupError);
     }
     $("postMessage").style.color = "";
     $("postMessage").textContent = errorText(error);
@@ -675,6 +756,17 @@ function createPostCard(post) {
   title.textContent = post.title;
   const description = document.createElement("p");
   description.textContent = post.description;
+  if (post.presentation) {
+    const presentationLink = document.createElement("a");
+    presentationLink.className = "post-download";
+    presentationLink.href = post.presentation;
+    presentationLink.download = post.presentationName || "sunum";
+    presentationLink.setAttribute("aria-label", `${post.presentationName || "Dosyayı"} indir`);
+    presentationLink.textContent = `⇩ ${post.presentationName || "Sunumu indir"}`;
+    body.append(date, title, description, presentationLink);
+  } else {
+    body.append(date, title, description);
+  }
   const footer = document.createElement("div");
   footer.className = "post-footer";
   const author = document.createElement("span");
@@ -687,7 +779,7 @@ function createPostCard(post) {
     deleteButton.onclick = () => deletePost(post.id);
     footer.appendChild(deleteButton);
   }
-  body.append(date, title, description, footer);
+  body.appendChild(footer);
   card.appendChild(body);
   return card;
 }
@@ -857,6 +949,10 @@ async function deletePost(id) {
     const { error: imageError } = await supabaseClient.storage.from(IMAGE_BUCKET).remove([post.imagePath]);
     if (imageError) alert("Çalışma silindi ancak fotoğraf silinemedi: " + errorText(imageError));
   }
+  if (post.presentationPath) {
+    const { error: presentationError } = await supabaseClient.storage.from("team-files").remove([post.presentationPath]);
+    if (presentationError) alert("Çalışma silindi ancak sunum dosyası silinemedi: " + errorText(presentationError));
+  }
   render();
 }
 
@@ -995,6 +1091,9 @@ async function deleteMember(user) {
   const imagePaths = shared.posts
     .filter(post => post.userId === user.id && post.imagePath)
     .map(post => post.imagePath);
+  const presentationPaths = shared.posts
+    .filter(post => post.userId === user.id && post.presentationPath)
+    .map(post => post.presentationPath);
   const { error } = await supabaseClient.rpc("admin_delete_member", {
     target_user_id: user.id
   });
@@ -1005,6 +1104,10 @@ async function deleteMember(user) {
   if (imagePaths.length) {
     const { error: imageError } = await supabaseClient.storage.from(IMAGE_BUCKET).remove(imagePaths);
     if (imageError) alert("Üye silindi ancak bazı görseller silinemedi: " + errorText(imageError));
+  }
+  if (presentationPaths.length) {
+    const { error: presentationError } = await supabaseClient.storage.from("team-files").remove(presentationPaths);
+    if (presentationError) alert("Üye silindi ancak bazı dosyalar silinemedi: " + errorText(presentationError));
   }
   try {
     await loadSharedData();
