@@ -205,8 +205,7 @@
           <div class="field"><label for="workDate">Çalışma tarihi</label><input type="date" id="workDate" required></div>
           <div class="field"><label for="workTitle">Çalışma başlığı</label><input id="workTitle" maxlength="100" required placeholder="Örn: Roket gövdesi tasarımı"></div>
           <div class="field"><label for="workDescription">Bugün neler yaptın?</label><textarea id="workDescription" maxlength="1500" required placeholder="Yaptığın çalışmaları, öğrendiklerini ve ilerlemeleri anlat..."></textarea></div>
-          <div class="field"><label for="workImage">Çalışma fotoğrafı <span class="optional">(isteğe bağlı)</span></label><input type="file" id="workImage" accept="image/*"><small>Bir fotoğraf, en fazla 50 MB.</small><img id="imagePreview" class="preview" hidden alt="Fotoğraf önizlemesi"></div>
-          <div class="field"><label for="workPresentation">Sunum veya dosya <span class="optional">(isteğe bağlı)</span></label><input type="file" id="workPresentation" accept=".pdf,.ppt,.pptx,.odp,.key,.doc,.docx"><small>PDF, PPT, PPTX, ODP, KEY, DOC veya DOCX; en fazla 50 MB. Yüklendikten sonra paylaşımın altından indirilebilir.</small></div>
+          <div class="field"><label for="workAttachments">Fotoğraf ve dosyalar <span class="optional">(isteğe bağlı)</span></label><input type="file" id="workAttachments" accept="image/jpeg,image/png,image/gif,image/webp,.pdf,.ppt,.pptx,.odp,.key,.doc,.docx,.zip" multiple><small>Birden fazla dosya seçebilirsin. JPG, PNG, GIF, WebP, PDF, PPT, PPTX, ODP, KEY, DOC, DOCX ve ZIP; her biri en fazla 50 MB.</small><div id="attachmentPreview" class="attachment-preview-list" hidden></div></div>
           <button class="main-btn" type="submit">Çalışmayı yayınla <span aria-hidden="true">↗</span></button>
           <p id="postMessage" class="message" role="status" aria-live="polite"></p>
         </form>

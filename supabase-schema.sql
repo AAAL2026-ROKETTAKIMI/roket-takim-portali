@@ -24,6 +24,7 @@ create table if not exists public.posts (
   image_path text,
   presentation_path text,
   presentation_name text,
+  attachments jsonb not null default '[]'::jsonb,
   created_at timestamptz not null default now()
 );
 
@@ -31,6 +32,8 @@ alter table public.posts
   add column if not exists presentation_path text;
 alter table public.posts
   add column if not exists presentation_name text;
+alter table public.posts
+  add column if not exists attachments jsonb not null default '[]'::jsonb;
 
 create table if not exists public.attendance (
   id uuid primary key default gen_random_uuid(),
@@ -275,7 +278,9 @@ values (
     'application/vnd.oasis.opendocument.presentation',
     'application/vnd.apple.keynote',
     'application/msword',
-    'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+    'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    'application/zip',
+    'application/x-zip-compressed'
   ]
 )
 on conflict (id) do update
