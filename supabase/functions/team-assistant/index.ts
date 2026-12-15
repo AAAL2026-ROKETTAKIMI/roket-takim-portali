@@ -38,10 +38,10 @@ Deno.serve(async request => {
   }
 
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
-  const geminiApiKey = Deno.env.get("GEMINI_API_KEY");
+  const openAiApiKey = Deno.env.get("OPENAI_API_KEY");
   const authorization = request.headers.get("Authorization");
   const apiKey = request.headers.get("apikey");
-  if (!supabaseUrl || !geminiApiKey) {
+  if (!supabaseUrl || !openAiApiKey) {
     console.error("Team assistant is missing required server secrets.");
     return jsonResponse({ error: "AI servisi henüz yapılandırılmamış." }, 503, headers);
   }
@@ -73,8 +73,8 @@ Deno.serve(async request => {
       message.text.length > 1200
     ) return null;
     return {
-      role: message.role === "assistant" ? "model" : "user",
-      parts: [{ text: message.text.trim() }]
+      role: message.role,
+      content: message.text.trim()
     };
   });
   if (messages.some(message => message === null) || messages[messages.length - 1]?.role !== "user") {
@@ -109,27 +109,30 @@ Deno.serve(async request => {
   }
 
   try {
-    const geminiResponse = await fetch(
-      "https://generativelanguage.googleapis.com/v1beta/models/gemini-4-hydrogen:generateContent",
+    const openAiResponse = await fetch(
+      "https://api.openai.com/v1/responses",
       {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          "x-goog-api-key": geminiApiKey
+          Authorization: `Bearer ${openAiApiKey}`
         },
         body: JSON.stringify({
-          systemInstruction: { parts: [{ text: systemInstruction }] },
-          contents: messages,
-          generationConfig: { temperature: 0.4, maxOutputTokens: 700 }
+          model: "gpt-6.1-terra",
+          instructions: systemInstruction,
+          input: messages,
+          max_output_tokens: 700,
+          reasoning: { effort: "low" },
+          store: false
         }),
         signal: AbortSignal.timeout(25000)
       }
     );
 
-    if (!geminiResponse.ok) {
-      console.error("Gemini request failed:", geminiResponse.status);
+    if (!openAiResponse.ok) {
+      console.error("OpenAI request failed:", openAiResponse.status);
       return jsonResponse(
-        { error: geminiResponse.status === 429
+        { error: openAiResponse.status === 429
           ? "AI servisi yoğun. Biraz sonra tekrar dene."
           : "AI yanıt üretemedi. Lütfen daha sonra tekrar dene." },
         502,
@@ -137,9 +140,12 @@ Deno.serve(async request => {
       );
     }
 
-    const result = await geminiResponse.json();
-    const answer = result.candidates?.[0]?.content?.parts
-      ?.map((part: { text?: string }) => part.text || "")
+    const result = await openAiResponse.json();
+    const answer = result.output
+      ?.filter((item: { type?: string }) => item.type === "message")
+      .flatMap((item: { content?: Array<{ type?: string; text?: string }> }) => item.content || [])
+      .filter((item: { type?: string }) => item.type === "output_text")
+      .map((item: { text?: string }) => item.text || "")
       .join("")
       .trim();
     if (!answer) {
@@ -147,7 +153,7 @@ Deno.serve(async request => {
     }
     return jsonResponse({ answer }, 200, headers);
   } catch (error) {
-    console.error("Gemini request failed:", error);
+    console.error("OpenAI request failed:", error);
     return jsonResponse(
       { error: error instanceof DOMException && error.name === "TimeoutError"
         ? "AI yanıtı zaman aşımına uğradı. Tekrar deneyebilirsin."
