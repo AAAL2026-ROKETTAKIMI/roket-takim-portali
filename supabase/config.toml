@@ -1,0 +1,4 @@
+project_id = "ssoryoanvzyocdqmhntt"
+
+[functions.team-assistant]
+verify_jwt = true

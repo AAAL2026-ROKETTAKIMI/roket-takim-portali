@@ -394,6 +394,30 @@
       <footer>© 2026 Roket Takımı <span>·</span> Birlikte daha yükseğe.</footer>
     </main>
   </div>
+  <aside id="teamAssistant" class="team-assistant" hidden>
+    <section id="assistantPanel" class="assistant-panel" aria-labelledby="assistantTitle" hidden>
+      <header class="assistant-header">
+        <div class="assistant-avatar" aria-hidden="true">✦</div>
+        <div class="assistant-heading">
+          <h2 id="assistantTitle">Roket Takımı AI</h2>
+          <p>Takım ve teknik sorular için</p>
+        </div>
+        <button id="assistantClose" class="assistant-close" type="button" aria-label="Sohbeti kapat">×</button>
+      </header>
+      <div id="assistantMessages" class="assistant-messages" role="log" aria-live="polite" aria-relevant="additions">
+        <p class="assistant-message assistant-message-bot">Merhaba! Roket takımı, portal ve teknik bilgiler hakkında nasıl yardımcı olabilirim?</p>
+      </div>
+      <form id="assistantForm" class="assistant-form">
+        <textarea id="assistantQuestion" rows="2" maxlength="1200" aria-label="Sorunu yaz" placeholder="Sorunu yaz..." required></textarea>
+        <button id="assistantSend" class="assistant-send" type="submit" aria-label="Soruyu gönder">↑</button>
+      </form>
+      <p class="assistant-footnote">AI yanıtları hata içerebilir; kritik bilgileri doğrula.</p>
+    </section>
+    <button id="assistantToggle" class="assistant-toggle" type="button" aria-expanded="false" aria-controls="assistantPanel" aria-label="Roket Takımı AI sohbetini aç">
+      <span class="assistant-toggle-icon" aria-hidden="true">✦</span>
+      <span class="assistant-toggle-label">AI'ya sor</span>
+    </button>
+  </aside>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="supabase-config.js"></script>
   <script src="script.js"></script>

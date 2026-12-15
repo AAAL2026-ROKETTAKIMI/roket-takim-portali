@@ -7,6 +7,7 @@ const supabaseClient = window.supabase && window.ROKET_SUPABASE_URL && window.RO
   : null;
 
 let currentUser = null;
+let assistantHistory = [];
 let selectedAttachmentFiles = [];
 let attachmentPreviewUrls = [];
 let shared = { profiles: [], posts: [], attendance: [] };
@@ -19,6 +20,12 @@ function showAuth() {
   $("authScreen").hidden = false;
   $("appScreen").hidden = true;
   $("adminMenu").hidden = true;
+  $("teamAssistant").hidden = true;
+  $("assistantPanel").hidden = true;
+  $("assistantToggle").setAttribute("aria-expanded", "false");
+  while ($("assistantMessages").children.length > 1) {
+    $("assistantMessages").lastElementChild.remove();
+  }
 }
 
 function showAuthMessage(text, success = false) {
@@ -212,6 +219,7 @@ async function openUserSession(authUser) {
 function showApp() {
   $("authScreen").hidden = true;
   $("appScreen").hidden = false;
+  $("teamAssistant").hidden = false;
   $("sideName").textContent = currentUser.name;
   $("welcomeName").textContent = "Merhaba, " + currentUser.name;
   const initial = currentUser.name.trim().charAt(0).toUpperCase() || "R";
@@ -370,6 +378,7 @@ $("logoutBtn").onclick = async () => {
   }
   currentUser = null;
   shared = { profiles: [], posts: [], attendance: [] };
+  assistantHistory = [];
   $("profileForm").reset();
   $("loginForm").reset();
   showAuth();
@@ -1200,5 +1209,80 @@ function renderAdmin() {
     attendanceList.appendChild(row);
   });
 }
+
+function addAssistantMessage(text, role, status = false) {
+  const message = document.createElement("p");
+  message.className = `assistant-message assistant-message-${role}${status ? " assistant-message-status" : ""}`;
+  message.textContent = text;
+  $("assistantMessages").appendChild(message);
+  $("assistantMessages").scrollTop = $("assistantMessages").scrollHeight;
+  return message;
+}
+
+function setAssistantOpen(open) {
+  $("assistantPanel").hidden = !open;
+  $("assistantToggle").setAttribute("aria-expanded", String(open));
+  $("assistantToggle").setAttribute("aria-label", open ? "Roket Takımı AI sohbetini kapat" : "Roket Takımı AI sohbetini aç");
+  if (open) $("assistantQuestion").focus();
+}
+
+async function assistantErrorMessage(error) {
+  const response = error && error.context;
+  if (response && typeof response.json === "function") {
+    let payload = null;
+    try {
+      payload = await response.json();
+    } catch (parseError) {
+      console.error("AI hata yanıtı okunamadı:", parseError);
+    }
+    if (response.status === 404) return "AI servisi Supabase'e henüz yüklenmemiş.";
+    if (response.status === 429) return "Saatlik AI soru sınırına ulaştın. Bir süre sonra tekrar dene.";
+    if (payload && payload.error) return payload.error;
+  }
+  return errorText(error);
+}
+
+$("assistantToggle").addEventListener("click", () => {
+  setAssistantOpen($("assistantPanel").hidden);
+});
+$("assistantClose").addEventListener("click", () => setAssistantOpen(false));
+$("assistantForm").addEventListener("submit", async event => {
+  event.preventDefault();
+  const question = $("assistantQuestion").value.trim();
+  if (!question || !currentUser || !supabaseClient) return;
+
+  $("assistantQuestion").value = "";
+  addAssistantMessage(question, "user");
+  assistantHistory.push({ role: "user", text: question });
+  const typing = addAssistantMessage("Düşünüyorum...", "bot", true);
+  const send = $("assistantSend");
+  send.disabled = true;
+  try {
+    const messages = assistantHistory.slice(-10);
+    if (messages[0] && messages[0].role === "assistant") messages.shift();
+    const { data, error } = await supabaseClient.functions.invoke("team-assistant", {
+      body: { messages }
+    });
+    if (error) throw new Error(await assistantErrorMessage(error));
+    if (!data || typeof data.answer !== "string" || !data.answer.trim()) {
+      throw new Error("AI boş bir yanıt verdi. Lütfen tekrar dene.");
+    }
+    assistantHistory.push({ role: "assistant", text: data.answer });
+    typing.className = "assistant-message assistant-message-bot";
+    typing.textContent = data.answer;
+  } catch (error) {
+    typing.className = "assistant-message assistant-message-bot";
+    typing.textContent = error.message || "Yanıt alınamadı. Lütfen tekrar dene.";
+    assistantHistory.pop();
+  } finally {
+    send.disabled = false;
+    $("assistantQuestion").focus();
+    $("assistantMessages").scrollTop = $("assistantMessages").scrollHeight;
+  }
+});
+
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape" && !$("assistantPanel").hidden) setAssistantOpen(false);
+});
 
 restoreSession();

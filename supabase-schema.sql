@@ -44,6 +44,12 @@ create table if not exists public.attendance (
   unique (user_id, date)
 );
 
+create table if not exists public.team_assistant_rate_limits (
+  user_id uuid primary key references public.profiles(id) on delete cascade,
+  window_started_at timestamptz not null default now(),
+  request_count integer not null default 0
+);
+
 create table if not exists public.team_directory (
   id uuid primary key default gen_random_uuid(),
   name text not null check (char_length(name) between 1 and 60),
@@ -105,6 +111,36 @@ as $$
   );
 $$;
 
+create or replace function public.consume_team_assistant_request()
+returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  current_count integer;
+begin
+  if not public.is_team_approved() then
+    return false;
+  end if;
+
+  insert into public.team_assistant_rate_limits as limits (user_id, window_started_at, request_count)
+  values ((select auth.uid()), now(), 1)
+  on conflict (user_id) do update
+  set window_started_at = case
+        when limits.window_started_at <= now() - interval '1 hour' then now()
+        else limits.window_started_at
+      end,
+      request_count = case
+        when limits.window_started_at <= now() - interval '1 hour' then 1
+        else least(limits.request_count + 1, 21)
+      end
+  returning limits.request_count into current_count;
+
+  return current_count <= 20;
+end;
+$$;
+
 create or replace function public.approve_team_member(target_user_id uuid)
 returns void
 language plpgsql
@@ -148,6 +184,8 @@ revoke all on function public.is_team_admin() from public;
 grant execute on function public.is_team_admin() to authenticated;
 revoke all on function public.is_team_approved() from public;
 grant execute on function public.is_team_approved() to authenticated;
+revoke all on function public.consume_team_assistant_request() from public;
+grant execute on function public.consume_team_assistant_request() to authenticated;
 revoke all on function public.approve_team_member(uuid) from public;
 grant execute on function public.approve_team_member(uuid) to authenticated;
 revoke all on function public.admin_delete_member(uuid) from public;
@@ -157,6 +195,7 @@ alter table public.profiles enable row level security;
 alter table public.posts enable row level security;
 alter table public.attendance enable row level security;
 alter table public.team_directory enable row level security;
+alter table public.team_assistant_rate_limits enable row level security;
 
 revoke all on public.profiles from anon, authenticated;
 grant select on public.profiles to authenticated;
@@ -167,6 +206,7 @@ revoke all on public.attendance from anon, authenticated;
 grant select, insert, update, delete on public.attendance to authenticated;
 revoke all on public.team_directory from anon, authenticated;
 grant select, insert, update, delete on public.team_directory to authenticated;
+revoke all on public.team_assistant_rate_limits from anon, authenticated;
 
 drop policy if exists "Approved members can read team directory" on public.team_directory;
 create policy "Approved members can read team directory"
